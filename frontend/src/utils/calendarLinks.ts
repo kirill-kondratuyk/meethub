@@ -24,19 +24,3 @@ export const generateGoogleCalendarUrl = (booking: Booking, roomName?: string): 
 
   return `https://calendar.google.com/calendar/render?${query}`;
 };
-
-export const generateOutlookUrl = (booking: Booking, roomName?: string): string => {
-  const parameters: Array<[string, string]> = [
-    ['subject', booking.title],
-    ['startdt', booking.startTime.slice(0, 19)],
-    ['enddt', booking.endTime.slice(0, 19)],
-    ['location', resolveLocation(booking, roomName)],
-    ['body', booking.notes || 'Забронировано в MeetHub'],
-  ];
-
-  const query = parameters
-    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
-    .join('&');
-
-  return `https://outlook.office.com/calendar/0/deeplink/compose?${query}`;
-};

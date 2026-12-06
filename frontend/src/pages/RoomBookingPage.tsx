@@ -11,12 +11,10 @@ import {
   Snackbar,
   Stack,
   TextField,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import DownloadIcon from '@mui/icons-material/Download';
 import EventIcon from '@mui/icons-material/Event';
 import EventNoteIcon from '@mui/icons-material/EventNote';
 import InfoIcon from '@mui/icons-material/Info';
@@ -32,13 +30,12 @@ import { useUserNames } from '../hooks/useUserNames';
 import { bookingService } from '../services/bookingService';
 import { roomService } from '../services/roomService';
 import type { Booking, BookingRequest, Room } from '../types';
-import { generateGoogleCalendarUrl, generateOutlookUrl } from '../utils/calendarLinks';
+import { generateGoogleCalendarUrl } from '../utils/calendarLinks';
 import {
   formatLocalTime,
   formatTime,
   parseLocalTimeMinutes,
 } from '../utils/dateTime';
-import { downloadBlob } from '../utils/download';
 import { getErrorMessage } from '../utils/error';
 import { PRIMARY_GRADIENT } from '../theme';
 
@@ -154,15 +151,6 @@ const RoomBookingPage = () => {
     setDialogOpen(false);
     setSnackbar({ message: 'Бронирование успешно создано', severity: 'success' });
     refreshBookings();
-  };
-
-  const handleExportIcs = async (booking: Booking) => {
-    try {
-      const blob = await bookingService.exportBookingIcs(booking.id);
-      downloadBlob(blob, `booking-${booking.id}.ics`);
-    } catch {
-      setSnackbar({ message: 'Не удалось скачать .ics', severity: 'error' });
-    }
   };
 
   const openBookingDialog = (start: Date, durationMinutes: number) => {
@@ -431,31 +419,11 @@ const RoomBookingPage = () => {
                         <IconButton
                           size="small"
                           color="primary"
-                          aria-label={`Скачать .ics для ${booking.title}`}
-                          onClick={() => handleExportIcs(booking)}
+                          aria-label={`Добавить в календарь: ${booking.title}`}
+                          onClick={() => window.open(generateGoogleCalendarUrl(booking, room?.name), '_blank')}
                         >
-                          <DownloadIcon fontSize="small" />
+                          <CalendarMonthIcon fontSize="small" />
                         </IconButton>
-                        <Tooltip title="Добавить в Google Calendar">
-                          <IconButton
-                            size="small"
-                            color="primary"
-                            aria-label={`Добавить в Google Calendar: ${booking.title}`}
-                            onClick={() => window.open(generateGoogleCalendarUrl(booking, room?.name), '_blank')}
-                          >
-                            <CalendarMonthIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Добавить в Outlook">
-                          <IconButton
-                            size="small"
-                            color="secondary"
-                            aria-label={`Добавить в Outlook: ${booking.title}`}
-                            onClick={() => window.open(generateOutlookUrl(booking, room?.name), '_blank')}
-                          >
-                            <CalendarMonthIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
                       </Box>
                     ))}
                   </Stack>
@@ -471,7 +439,7 @@ const RoomBookingPage = () => {
                     window.open(generateGoogleCalendarUrl(lastCreatedBooking, room?.name), '_blank');
                   }}
                 >
-                  Добавить в Google Calendar
+                  Добавить в календарь
                 </Button>
               )}
               </Paper>

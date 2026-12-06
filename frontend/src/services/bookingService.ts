@@ -41,13 +41,6 @@ const cancelBookingByAdmin = async (id: number): Promise<void> => {
   await api.delete(`/api/bookings/admin/${id}/cancel`);
 };
 
-const exportBookingIcs = async (id: number): Promise<Blob> => {
-  const { data } = await api.get<Blob>(`/api/bookings/${id}/export-ics`, {
-    responseType: 'blob',
-  });
-  return data;
-};
-
 export const bookingService = {
   createBooking,
   getMyBookings,
@@ -57,5 +50,4 @@ export const bookingService = {
   getAllBookings,
   cancelBooking,
   cancelBookingByAdmin,
-  exportBookingIcs,
 };

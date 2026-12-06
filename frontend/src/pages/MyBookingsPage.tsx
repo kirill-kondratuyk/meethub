@@ -1,18 +1,17 @@
 import {
   Alert,
   Box,
+  Button,
   Chip,
   IconButton,
   Paper,
   Skeleton,
   Snackbar,
   Stack,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import CancelIcon from '@mui/icons-material/Cancel';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import DownloadIcon from '@mui/icons-material/Download';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
 import EventIcon from '@mui/icons-material/Event';
 import { format, isToday, isTomorrow } from 'date-fns';
@@ -22,9 +21,8 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import { bookingService } from '../services/bookingService';
 import { roomService } from '../services/roomService';
 import type { Booking } from '../types';
-import { generateGoogleCalendarUrl, generateOutlookUrl } from '../utils/calendarLinks';
+import { generateGoogleCalendarUrl } from '../utils/calendarLinks';
 import { formatDuration } from '../utils/dateTime';
-import { downloadBlob } from '../utils/download';
 import { getErrorMessage } from '../utils/error';
 import { BOOKING_STATUS_LABELS, bookingStatusColor } from '../utils/labels';
 import { PRIMARY_GRADIENT } from '../theme';
@@ -109,21 +107,8 @@ const MyBookingsPage = () => {
     await fetchBookings(false);
   };
 
-  const handleExport = async (booking: Booking) => {
-    try {
-      const blob = await bookingService.exportBookingIcs(booking.id);
-      downloadBlob(blob, `booking-${booking.id}.ics`);
-    } catch {
-      setSnackbar({ message: 'Не удалось скачать .ics', severity: 'error' });
-    }
-  };
-
   const openGoogleCalendar = (booking: Booking) => {
     window.open(generateGoogleCalendarUrl(booking, roomNames[booking.roomId]), '_blank');
-  };
-
-  const openOutlook = (booking: Booking) => {
-    window.open(generateOutlookUrl(booking, roomNames[booking.roomId]), '_blank');
   };
 
   return (
@@ -224,6 +209,16 @@ const MyBookingsPage = () => {
                           {booking.notes}
                         </Typography>
                       )}
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        color="primary"
+                        startIcon={<CalendarMonthIcon />}
+                        onClick={() => openGoogleCalendar(booking)}
+                        sx={{ mt: 1, alignSelf: 'flex-start' }}
+                      >
+                        Добавить в календарь
+                      </Button>
                     </Box>
                     <Chip
                       size="small"
@@ -231,39 +226,6 @@ const MyBookingsPage = () => {
                       label={BOOKING_STATUS_LABELS[booking.status]}
                       color={bookingStatusColor(booking.status)}
                     />
-                    <IconButton
-                      aria-label="Скачать .ics"
-                      sx={{
-                        background: PRIMARY_GRADIENT,
-                        color: 'common.white',
-                        boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
-                        '&:hover': {
-                          transform: 'scale(1.1)',
-                          boxShadow: '0 6px 18px rgba(5, 150, 105, 0.35)',
-                        },
-                      }}
-                      onClick={() => handleExport(booking)}
-                    >
-                      <DownloadIcon fontSize="small" />
-                    </IconButton>
-                    <Tooltip title="Добавить в Google Calendar">
-                      <IconButton
-                        aria-label="Добавить в Google Calendar"
-                        color="primary"
-                        onClick={() => openGoogleCalendar(booking)}
-                      >
-                        <CalendarMonthIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Добавить в Outlook">
-                      <IconButton
-                        aria-label="Добавить в Outlook"
-                        color="secondary"
-                        onClick={() => openOutlook(booking)}
-                      >
-                        <CalendarMonthIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
                     {booking.status !== 'CANCELLED' && (
                       <IconButton
                         aria-label="Отменить бронирование"
