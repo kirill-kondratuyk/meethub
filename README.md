@@ -90,3 +90,20 @@ npm run build
 ```bash
 docker compose up --build
 ```
+
+## Мониторинг
+
+Prometheus и Grafana запускаются в составе docker-compose и используют сеть `meethub-network`.
+
+- Prometheus доступен по адресу http://localhost:9090
+- Grafana доступна по адресу http://localhost:3001 (логин: admin, пароль: admin)
+- Prometheus автоматически скрапит метрики со всех сервисов через /actuator/prometheus
+- В Grafana уже настроен datasource Prometheus. Вы можете создавать дашборды для визуализации метрик.
+
+Пример запроса PromQL:
+
+```promql
+rate(http_server_requests_seconds_count[5m])
+```
+
+Конфигурация находится в `monitoring/prometheus/prometheus.yml` и `monitoring/grafana`. Данные Prometheus и Grafana сохраняются в volumes `prometheus-data` и `grafana-data`.
