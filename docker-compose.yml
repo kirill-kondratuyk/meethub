@@ -212,12 +212,16 @@ services:
     networks:
       - meethub-network
 
-  # frontend:
-  #   build:
-  #     context: ./frontend
-  #   container_name: meethub-frontend
-  #   networks:
-  #     - meethub-network
+  frontend:
+    build:
+      context: ./frontend
+    container_name: meethub-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - meethub-network
 
 networks:
   meethub-network:

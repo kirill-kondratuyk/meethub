@@ -66,6 +66,25 @@ Notification service runs on port 8084 with PostgreSQL on port 5435. It consumes
 
 Для генерации VAPID ключей используйте команду: npx web-push generate-vapid-keys
 
+## Frontend
+
+The web client is built with React, TypeScript, Vite and Material UI. It uses the Slate and Blue color palette and runs on port 3000 in Docker.
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The development server is available on http://localhost:5173. The API gateway address is configured through `VITE_API_GATEWAY_URL` in `frontend/.env` (default `http://localhost:8000`).
+
+Production build:
+
+```bash
+cd frontend
+npm run build
+```
+
 ## Docker
 
 ```bash
