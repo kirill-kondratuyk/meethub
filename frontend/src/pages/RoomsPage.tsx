@@ -317,6 +317,10 @@ const RoomsPage = () => {
                         size="small"
                         color={status.color}
                         icon={status.icon}
+                        sx={{
+                          color: '#ffffff',
+                          '& .MuiChip-icon': { color: '#ffffff' },
+                        }}
                       />
                     </TableCell>
                     <TableCell align="right">

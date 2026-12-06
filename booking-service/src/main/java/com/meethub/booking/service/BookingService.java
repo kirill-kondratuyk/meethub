@@ -1,5 +1,6 @@
 package com.meethub.booking.service;
 
+import com.meethub.booking.client.RoomServiceClient;
 import com.meethub.booking.dto.BookingRequest;
 import com.meethub.booking.dto.BookingResponse;
 import com.meethub.booking.entity.Booking;
@@ -24,16 +25,17 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BookingService {
 
-    private static final LocalTime WORKING_HOURS_START = LocalTime.of(9, 0);
-    private static final LocalTime WORKING_HOURS_END = LocalTime.of(18, 0);
     private static final long MINIMUM_DURATION_MINUTES = 30;
 
     private final BookingRepository bookingRepository;
     private final EventPublisher eventPublisher;
+    private final RoomServiceClient roomServiceClient;
 
     @Transactional
     public BookingResponse createBooking(BookingRequest request, Long userId) {
-        validateTimeRange(request);
+        RoomServiceClient.RoomSchedule schedule = roomServiceClient.getSchedule(request.roomId())
+                .orElseThrow(() -> new InvalidBookingTimeException("Room is not available for booking"));
+        validateTimeRange(request, schedule);
 
         List<Booking> overlapping = bookingRepository.findOverlappingBookings(
                 request.roomId(), request.startTime(), request.endTime());
@@ -113,15 +115,16 @@ public class BookingService {
                 .toList();
     }
 
-    private void validateTimeRange(BookingRequest request) {
+    private void validateTimeRange(BookingRequest request, RoomServiceClient.RoomSchedule schedule) {
         if (!request.startTime().isBefore(request.endTime())) {
             throw new InvalidBookingTimeException("Start time must be before end time");
         }
 
         LocalTime start = request.startTime().toLocalTime();
         LocalTime end = request.endTime().toLocalTime();
-        if (start.isBefore(WORKING_HOURS_START) || end.isAfter(WORKING_HOURS_END)) {
-            throw new InvalidBookingTimeException("Booking must be within working hours 09:00 - 18:00");
+        if (start.isBefore(schedule.start()) || end.isAfter(schedule.end())) {
+            throw new InvalidBookingTimeException(
+                    "Booking must be within working hours " + schedule.start() + " - " + schedule.end());
         }
 
         long durationMinutes = Duration.between(request.startTime(), request.endTime()).toMinutes();

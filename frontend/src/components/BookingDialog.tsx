@@ -33,9 +33,6 @@ const DURATION_LABELS: Record<number, string> = {
   120: '2 часа',
 };
 
-const WORKING_DAY_START = 9 * 60;
-const WORKING_DAY_END = 18 * 60;
-
 const timeToMinutes = (value: string): number => {
   const [hours, minutes] = value.split(':').map(Number);
   return hours * 60 + minutes;
@@ -59,6 +56,8 @@ interface BookingDialogProps {
   initialStartTime: Date;
   initialEndTime: Date;
   roomId: number;
+  workingHoursStart: string;
+  workingHoursEnd: string;
   onSubmit: (request: BookingRequest) => Promise<void>;
 }
 
@@ -68,6 +67,8 @@ const BookingDialog = ({
   initialStartTime,
   initialEndTime,
   roomId,
+  workingHoursStart,
+  workingHoursEnd,
   onSubmit,
 }: BookingDialogProps) => {
   const [title, setTitle] = useState('');
@@ -102,9 +103,11 @@ const BookingDialog = ({
 
     const startMinutes = timeToMinutes(startTime);
     const endMinutes = timeToMinutes(endTime);
+    const startLimit = timeToMinutes(workingHoursStart);
+    const endLimit = timeToMinutes(workingHoursEnd);
 
-    if (startMinutes < WORKING_DAY_START || endMinutes > WORKING_DAY_END) {
-      setError('Бронирование должно быть в пределах 09:00 - 18:00');
+    if (startMinutes < startLimit || endMinutes > endLimit) {
+      setError(`Бронирование должно быть в пределах ${workingHoursStart.slice(0, 5)} - ${workingHoursEnd.slice(0, 5)}`);
       return;
     }
 

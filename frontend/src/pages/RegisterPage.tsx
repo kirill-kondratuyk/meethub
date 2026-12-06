@@ -16,8 +16,23 @@ const RegisterPage = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [touched, setTouched] = useState({
+    username: false,
+    email: false,
+    password: false,
+    confirmPassword: false,
+  });
 
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const usernameError = touched.username && !username.trim();
+  const emailError = email.length > 0 && !emailValid;
+  const passwordError = touched.password && password.length === 0;
   const passwordsMismatch = confirmPassword.length > 0 && password !== confirmPassword;
+  const confirmError = touched.confirmPassword && confirmPassword !== password;
+  const formValid = Boolean(username.trim())
+    && emailValid
+    && password.length > 0
+    && confirmPassword === password;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,6 +80,9 @@ const RegisterPage = () => {
                 label="Имя пользователя"
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
+                onBlur={() => setTouched((previous) => ({ ...previous, username: true }))}
+                error={usernameError}
+                helperText={usernameError ? 'Введите имя пользователя' : undefined}
                 autoComplete="username"
                 fullWidth
                 required
@@ -77,6 +95,9 @@ const RegisterPage = () => {
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
+                onBlur={() => setTouched((previous) => ({ ...previous, email: true }))}
+                error={emailError}
+                helperText={emailError ? 'Некорректный email' : undefined}
                 autoComplete="email"
                 fullWidth
                 required
@@ -89,6 +110,9 @@ const RegisterPage = () => {
                 type="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
+                onBlur={() => setTouched((previous) => ({ ...previous, password: true }))}
+                error={passwordError}
+                helperText={passwordError ? 'Введите пароль' : undefined}
                 autoComplete="new-password"
                 fullWidth
                 required
@@ -101,9 +125,10 @@ const RegisterPage = () => {
                 type="password"
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
+                onBlur={() => setTouched((previous) => ({ ...previous, confirmPassword: true }))}
                 autoComplete="new-password"
-                error={passwordsMismatch}
-                helperText={passwordsMismatch ? 'Пароли не совпадают' : undefined}
+                error={confirmError || passwordsMismatch}
+                helperText={confirmError || passwordsMismatch ? 'Пароли не совпадают' : undefined}
                 fullWidth
                 required
                 margin="normal"
@@ -114,7 +139,7 @@ const RegisterPage = () => {
               variant="contained"
               color="primary"
               fullWidth
-              disabled={submitting || passwordsMismatch}
+              disabled={submitting || !formValid}
               sx={{ mt: 2, '&:hover': { transform: 'scale(1.05)' } }}
             >
               Зарегистрироваться

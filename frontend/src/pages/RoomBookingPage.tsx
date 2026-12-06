@@ -186,10 +186,18 @@ const RoomBookingPage = () => {
       base.setMinutes(minutes + (SLOT_STEP_MINUTES - (minutes % SLOT_STEP_MINUTES)));
     }
 
+    const startLimit = room
+      ? parseLocalTimeMinutes(`T${room.workingHoursStart.slice(0, 5)}`)
+      : 9 * 60;
+    const endLimit = room
+      ? parseLocalTimeMinutes(`T${room.workingHoursEnd.slice(0, 5)}`)
+      : 18 * 60;
+    const latestStart = Math.max(endLimit - SLOT_STEP_MINUTES, startLimit);
+
     const workingStart = new Date(base);
-    workingStart.setHours(9, 0, 0, 0);
+    workingStart.setHours(Math.floor(startLimit / 60), startLimit % 60, 0, 0);
     const workingEnd = new Date(base);
-    workingEnd.setHours(17, 30, 0, 0);
+    workingEnd.setHours(Math.floor(latestStart / 60), latestStart % 60, 0, 0);
 
     if (base < workingStart) {
       return workingStart;
@@ -274,10 +282,22 @@ const RoomBookingPage = () => {
                     <Chip
                       label={`Занято до ${formatTime(activeBooking.endTime)}`}
                       color="warning"
-                      sx={{ fontWeight: 600 }}
+                      sx={{
+                        fontWeight: 600,
+                        color: '#ffffff',
+                        '& .MuiChip-icon': { color: '#ffffff' },
+                      }}
                     />
                   ) : (
-                    <Chip label="Свободно" color="success" sx={{ fontWeight: 600 }} />
+                    <Chip
+                      label="Свободно"
+                      color="success"
+                      sx={{
+                        fontWeight: 600,
+                        color: '#ffffff',
+                        '& .MuiChip-icon': { color: '#ffffff' },
+                      }}
+                    />
                   )}
                 </Box>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
@@ -510,6 +530,8 @@ const RoomBookingPage = () => {
           initialStartTime={slotStart}
           initialEndTime={slotEnd}
           roomId={room.id}
+          workingHoursStart={room.workingHoursStart}
+          workingHoursEnd={room.workingHoursEnd}
           onSubmit={handleCreateBooking}
         />
       )}
