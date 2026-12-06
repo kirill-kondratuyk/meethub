@@ -132,6 +132,25 @@ docker exec -it meethub-postgres-auth psql -U postgres -d auth_db -c "UPDATE use
 
 После повторного входа пользователь получит токен с ролью ADMIN.
 
+### Тестовые данные
+
+При первом запуске на чистых volumes сервисы создают демонстрационные данные TechCorp.
+
+| Логин | Email | Пароль | Роль |
+| --- | --- | --- | --- |
+| testuser | test@example.com | test123 | USER |
+| developer | developer@example.com | test123 | USER |
+| admin | admin@example.com | test123 | ADMIN |
+
+Создаются 8 переговорных комнат: Alpha, Beta, Gamma, Delta, Epsilon, Zeta, Eta (активные) и Theta (закрыта на ремонт). Бронирования распределены на сегодня, завтра, послезавтра и следующую неделю, включая одну отмененную встречу для проверки фильтрации.
+
+Для повторного заполнения демонстрационными данными удалите volumes:
+
+```bash
+docker compose down -v
+docker compose up -d --build
+```
+
 ### Генерация VAPID ключей
 
 Для генерации VAPID ключей используйте команду:
