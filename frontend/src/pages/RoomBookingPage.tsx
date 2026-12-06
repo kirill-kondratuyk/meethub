@@ -11,9 +11,11 @@ import {
   Snackbar,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import DownloadIcon from '@mui/icons-material/Download';
 import EventIcon from '@mui/icons-material/Event';
 import EventNoteIcon from '@mui/icons-material/EventNote';
@@ -30,6 +32,7 @@ import { useUserNames } from '../hooks/useUserNames';
 import { bookingService } from '../services/bookingService';
 import { roomService } from '../services/roomService';
 import type { Booking, BookingRequest, Room } from '../types';
+import { generateGoogleCalendarUrl, generateOutlookUrl } from '../utils/calendarLinks';
 import {
   formatLocalTime,
   formatTime,
@@ -66,6 +69,7 @@ const RoomBookingPage = () => {
   const [slotStart, setSlotStart] = useState(new Date());
   const [slotEnd, setSlotEnd] = useState(new Date());
   const [snackbar, setSnackbar] = useState<{ message: string; severity: 'success' | 'error' } | null>(null);
+  const [lastCreatedBooking, setLastCreatedBooking] = useState<Booking | null>(null);
 
   useEffect(() => {
     if (!Number.isFinite(roomId)) {
@@ -145,7 +149,8 @@ const RoomBookingPage = () => {
   }, [roomId, selectedDate, today]);
 
   const handleCreateBooking = async (request: BookingRequest) => {
-    await bookingService.createBooking(request);
+    const created = await bookingService.createBooking(request);
+    setLastCreatedBooking(created);
     setDialogOpen(false);
     setSnackbar({ message: 'Бронирование успешно создано', severity: 'success' });
     refreshBookings();
@@ -161,6 +166,7 @@ const RoomBookingPage = () => {
   };
 
   const openBookingDialog = (start: Date, durationMinutes: number) => {
+    setLastCreatedBooking(null);
     setSlotStart(start);
     setSlotEnd(addMinutes(start, durationMinutes));
     setDialogOpen(true);
@@ -430,11 +436,44 @@ const RoomBookingPage = () => {
                         >
                           <DownloadIcon fontSize="small" />
                         </IconButton>
+                        <Tooltip title="Добавить в Google Calendar">
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            aria-label={`Добавить в Google Calendar: ${booking.title}`}
+                            onClick={() => window.open(generateGoogleCalendarUrl(booking, room?.name), '_blank')}
+                          >
+                            <CalendarMonthIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Добавить в Outlook">
+                          <IconButton
+                            size="small"
+                            color="secondary"
+                            aria-label={`Добавить в Outlook: ${booking.title}`}
+                            onClick={() => window.open(generateOutlookUrl(booking, room?.name), '_blank')}
+                          >
+                            <CalendarMonthIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
                       </Box>
                     ))}
                   </Stack>
                 )}
               </AnimatedBox>
+
+              {lastCreatedBooking && (
+                <Button
+                  variant="outlined"
+                  startIcon={<CalendarMonthIcon />}
+                  sx={{ mt: 2 }}
+                  onClick={() => {
+                    window.open(generateGoogleCalendarUrl(lastCreatedBooking, room?.name), '_blank');
+                  }}
+                >
+                  Добавить в Google Calendar
+                </Button>
+              )}
               </Paper>
             </AnimatedBox>
           )}

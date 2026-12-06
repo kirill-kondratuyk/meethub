@@ -7,9 +7,11 @@ import {
   Skeleton,
   Snackbar,
   Stack,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import CancelIcon from '@mui/icons-material/Cancel';
+import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import DownloadIcon from '@mui/icons-material/Download';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
 import EventIcon from '@mui/icons-material/Event';
@@ -20,6 +22,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import { bookingService } from '../services/bookingService';
 import { roomService } from '../services/roomService';
 import type { Booking } from '../types';
+import { generateGoogleCalendarUrl, generateOutlookUrl } from '../utils/calendarLinks';
 import { formatDuration } from '../utils/dateTime';
 import { downloadBlob } from '../utils/download';
 import { getErrorMessage } from '../utils/error';
@@ -113,6 +116,14 @@ const MyBookingsPage = () => {
     } catch {
       setSnackbar({ message: 'Не удалось скачать .ics', severity: 'error' });
     }
+  };
+
+  const openGoogleCalendar = (booking: Booking) => {
+    window.open(generateGoogleCalendarUrl(booking, roomNames[booking.roomId]), '_blank');
+  };
+
+  const openOutlook = (booking: Booking) => {
+    window.open(generateOutlookUrl(booking, roomNames[booking.roomId]), '_blank');
   };
 
   return (
@@ -235,6 +246,24 @@ const MyBookingsPage = () => {
                     >
                       <DownloadIcon fontSize="small" />
                     </IconButton>
+                    <Tooltip title="Добавить в Google Calendar">
+                      <IconButton
+                        aria-label="Добавить в Google Calendar"
+                        color="primary"
+                        onClick={() => openGoogleCalendar(booking)}
+                      >
+                        <CalendarMonthIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Добавить в Outlook">
+                      <IconButton
+                        aria-label="Добавить в Outlook"
+                        color="secondary"
+                        onClick={() => openOutlook(booking)}
+                      >
+                        <CalendarMonthIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
                     {booking.status !== 'CANCELLED' && (
                       <IconButton
                         aria-label="Отменить бронирование"
