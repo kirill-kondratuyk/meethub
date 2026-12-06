@@ -21,6 +21,9 @@ eureka:
     service-url:
       defaultZone: http://eureka-server:8761/eureka
 
+jwt:
+  secret: ${JWT_SECRET:bWVldGh1Yl9zdXBlcl9zZWNyZXRfand0X2tleV9mb3JfdW5pdmVyc2l0eV9wcm9qZWN0XzIwMjQ=}
+
 management:
   endpoints:
     web:

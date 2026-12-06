@@ -21,12 +21,13 @@ public class JwtUtils {
     @Value("${jwt.expiration}")
     private long expiration;
 
-    public String generateToken(String username) {
+    public String generateToken(String username, String role) {
         Date issuedAt = new Date();
         Date expiresAt = new Date(issuedAt.getTime() + expiration);
 
         return Jwts.builder()
                 .subject(username)
+                .claim("role", role)
                 .issuedAt(issuedAt)
                 .expiration(expiresAt)
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
