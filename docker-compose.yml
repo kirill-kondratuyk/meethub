@@ -62,12 +62,43 @@ services:
     networks:
       - meethub-network
 
-  # room-service:
-  #   build:
-  #     context: ./room-service
-  #   container_name: meethub-room-service
-  #   networks:
-  #     - meethub-network
+  postgres-room:
+    image: postgres:15-alpine
+    container_name: meethub-postgres-room
+    environment:
+      POSTGRES_DB: room_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-room-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d room_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - meethub-network
+
+  room-service:
+    build:
+      context: ./room-service
+    container_name: meethub-room-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-room:5432/room_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+    depends_on:
+      postgres-room:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    networks:
+      - meethub-network
 
   # booking-service:
   #   build:
@@ -97,3 +128,4 @@ networks:
 
 volumes:
   postgres-auth-data:
+  postgres-room-data:
