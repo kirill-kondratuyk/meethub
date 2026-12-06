@@ -26,6 +26,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import ConfirmDialog from '../components/ConfirmDialog';
 import RoomFormDialog from '../components/RoomFormDialog';
+import { useUserNames } from '../hooks/useUserNames';
 import { bookingService } from '../services/bookingService';
 import { roomService } from '../services/roomService';
 import type { Booking, Room, RoomRequest } from '../types';
@@ -74,6 +75,8 @@ const AdminPage = () => {
   useEffect(() => {
     loadData(true);
   }, [loadData]);
+
+  const userNames = useUserNames(bookings);
 
   const roomNames = useMemo(() => {
     return rooms.reduce<Record<number, string>>((acc, room) => {
@@ -324,7 +327,7 @@ const AdminPage = () => {
                       <TableCell>{booking.id}</TableCell>
                       <TableCell>{booking.title}</TableCell>
                       <TableCell>{roomNames[booking.roomId] ?? `Комната #${booking.roomId}`}</TableCell>
-                      <TableCell>#{booking.userId}</TableCell>
+                      <TableCell>{userNames[booking.userId] ?? 'Пользователь'}</TableCell>
                       <TableCell>{formatDateTime(booking.startTime)}</TableCell>
                       <TableCell>{formatDateTime(booking.endTime)}</TableCell>
                       <TableCell>

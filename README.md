@@ -172,6 +172,7 @@ Swagger UI через Gateway открывает документацию auth-s
 | POST | /api/auth/register | Публичный | Регистрация, возвращает JWT |
 | POST | /api/auth/login | Публичный | Аутентификация, возвращает JWT |
 | GET | /api/auth/me | Аутентифицированный | Профиль текущего пользователя |
+| GET | /api/users/{id} | Аутентифицированный | Профиль пользователя по ID |
 
 JWT содержит subject (email), claim `role` и claim `userId`. Токен передается в заголовке `Authorization: Bearer <token>`.
 

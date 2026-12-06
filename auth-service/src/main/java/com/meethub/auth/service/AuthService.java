@@ -68,6 +68,14 @@ public class AuthService {
         return new UserResponse(user.getId(), user.getUsername(), user.getEmail(), user.getRole());
     }
 
+    @Transactional(readOnly = true)
+    public UserResponse getUserById(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
+
+        return new UserResponse(user.getId(), user.getUsername(), user.getEmail(), user.getRole());
+    }
+
     private AuthResponse buildAuthResponse(User user) {
         String token = jwtUtils.generateToken(user.getEmail(), user.getRole().name(), user.getId());
         return new AuthResponse(token, user.getUsername(), user.getEmail(), user.getRole());

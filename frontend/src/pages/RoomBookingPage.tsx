@@ -19,9 +19,10 @@ import LocationOnIcon from '@mui/icons-material/LocationOn';
 import PeopleIcon from '@mui/icons-material/People';
 import PersonIcon from '@mui/icons-material/Person';
 import { addMinutes, format } from 'date-fns';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import BookingDialog from '../components/BookingDialog';
+import { useUserNames } from '../hooks/useUserNames';
 import { bookingService } from '../services/bookingService';
 import { roomService } from '../services/roomService';
 import type { Booking, BookingRequest, Room } from '../types';
@@ -149,6 +150,12 @@ const RoomBookingPage = () => {
     setSlotEnd(addMinutes(start, durationMinutes));
     setDialogOpen(true);
   };
+
+  const allBookings = useMemo(
+    () => [...todayBookings, ...dayBookings],
+    [todayBookings, dayBookings],
+  );
+  const userNames = useUserNames(allBookings);
 
   const now = new Date();
   const activeBooking = todayBookings.find((booking) => {
@@ -315,7 +322,7 @@ const RoomBookingPage = () => {
                             {booking.title}
                           </Typography>
                           <Typography variant="caption" color="text.secondary">
-                            {formatLocalTime(booking.startTime)} – {formatLocalTime(booking.endTime)}
+                            {userNames[booking.userId] ?? 'Пользователь'} · {formatLocalTime(booking.startTime)} – {formatLocalTime(booking.endTime)}
                           </Typography>
                         </Box>
                       </Box>
@@ -392,7 +399,7 @@ const RoomBookingPage = () => {
                           {busyBooking.title}
                         </Typography>
                         <Typography variant="caption">
-                          Пользователь #{busyBooking.userId} · {timeLabel}
+                          {userNames[busyBooking.userId] ?? 'Пользователь'} · {timeLabel}
                         </Typography>
                       </Box>
                     );
