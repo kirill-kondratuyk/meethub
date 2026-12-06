@@ -1,0 +1,58 @@
+name: meethub
+
+services:
+  eureka-server:
+    build:
+      context: ./eureka-server
+    container_name: meethub-eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - meethub-network
+
+  # api-gateway:
+  #   build:
+  #     context: ./api-gateway
+  #   container_name: meethub-api-gateway
+  #   networks:
+  #     - meethub-network
+
+  # auth-service:
+  #   build:
+  #     context: ./auth-service
+  #   container_name: meethub-auth-service
+  #   networks:
+  #     - meethub-network
+
+  # room-service:
+  #   build:
+  #     context: ./room-service
+  #   container_name: meethub-room-service
+  #   networks:
+  #     - meethub-network
+
+  # booking-service:
+  #   build:
+  #     context: ./booking-service
+  #   container_name: meethub-booking-service
+  #   networks:
+  #     - meethub-network
+
+  # notification-service:
+  #   build:
+  #     context: ./notification-service
+  #   container_name: meethub-notification-service
+  #   networks:
+  #     - meethub-network
+
+  # frontend:
+  #   build:
+  #     context: ./frontend
+  #   container_name: meethub-frontend
+  #   networks:
+  #     - meethub-network
+
+networks:
+  meethub-network:
+    name: meethub-network
+    driver: bridge
