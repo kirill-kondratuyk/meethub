@@ -4,9 +4,9 @@ import {
   Button,
   Checkbox,
   Chip,
-  CircularProgress,
   IconButton,
   Paper,
+  Skeleton,
   Snackbar,
   Tab,
   Table,
@@ -19,7 +19,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
+import AddCircleIcon from '@mui/icons-material/AddCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
@@ -153,7 +153,11 @@ const AdminPage = () => {
           sx={{
             minHeight: 36,
             gap: 1,
-            '& .MuiTabs-indicator': { display: 'none' },
+            '& .MuiTabs-indicator': {
+              height: 3,
+              borderRadius: 3,
+              backgroundColor: 'primary.main',
+            },
           }}
         >
           {['Комнаты', 'Все бронирования', 'Статистика'].map((label, index) => (
@@ -178,8 +182,16 @@ const AdminPage = () => {
       </Box>
 
       {isLoading && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-          <CircularProgress />
+        <Box>
+          {[0, 1, 2, 3, 4].map((row) => (
+            <Skeleton
+              key={row}
+              variant="rectangular"
+              height={52}
+              animation="wave"
+              sx={{ mb: 1, borderRadius: 1 }}
+            />
+          ))}
         </Box>
       )}
 
@@ -190,7 +202,8 @@ const AdminPage = () => {
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
             <Button
               variant="contained"
-              startIcon={<AddIcon />}
+              startIcon={<AddCircleIcon />}
+              sx={{ '&:hover': { transform: 'scale(1.05)' } }}
               onClick={() => {
                 setEditingRoom(null);
                 setRoomDialogOpen(true);
@@ -224,8 +237,13 @@ const AdminPage = () => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {rooms.map((room) => (
-                    <TableRow key={room.id} hover>
+                  {rooms.map((room, index) => (
+                    <TableRow
+                      key={room.id}
+                      hover
+                      className="mh-slide-in-up"
+                      sx={{ animationDelay: `${index * 0.03}s` }}
+                    >
                       <TableCell padding="checkbox">
                         <Checkbox
                           checked={selectedRoomIds.includes(room.id)}
@@ -262,6 +280,8 @@ const AdminPage = () => {
                       <TableCell align="right">
                         <IconButton
                           aria-label="Редактировать комнату"
+                          color="primary"
+                          sx={{ '&:hover': { transform: 'scale(1.2)' } }}
                           onClick={() => {
                             setEditingRoom(room);
                             setRoomDialogOpen(true);
@@ -271,7 +291,8 @@ const AdminPage = () => {
                         </IconButton>
                         <IconButton
                           aria-label="Удалить комнату"
-                          color="secondary"
+                          color="error"
+                          sx={{ '&:hover': { transform: 'scale(1.2)' } }}
                           onClick={() => setDeleteTarget(room)}
                         >
                           <DeleteIcon />
@@ -322,8 +343,13 @@ const AdminPage = () => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filteredBookings.map((booking) => (
-                    <TableRow key={booking.id} hover>
+                  {filteredBookings.map((booking, index) => (
+                    <TableRow
+                      key={booking.id}
+                      hover
+                      className="mh-slide-in-up"
+                      sx={{ animationDelay: `${index * 0.03}s` }}
+                    >
                       <TableCell>{booking.id}</TableCell>
                       <TableCell>{booking.title}</TableCell>
                       <TableCell>{roomNames[booking.roomId] ?? `Комната #${booking.roomId}`}</TableCell>
@@ -342,7 +368,8 @@ const AdminPage = () => {
                         {booking.status !== 'CANCELLED' && (
                           <IconButton
                             aria-label="Отменить бронирование"
-                            color="secondary"
+                            color="error"
+                            sx={{ '&:hover': { transform: 'scale(1.2)' } }}
                             onClick={() => setCancelTarget(booking)}
                           >
                             <CancelIcon />

@@ -23,6 +23,11 @@ const getCurrentlyBusyRoomIds = async (): Promise<number[]> => {
   return data;
 };
 
+const getTodayBusyRoomIds = async (): Promise<number[]> => {
+  const { data } = await api.get<number[]>('/api/bookings/today-busy-room-ids');
+  return data;
+};
+
 const getAllBookings = async (): Promise<Booking[]> => {
   const { data } = await api.get<Booking[]>('/api/bookings/admin/all');
   return data;
@@ -41,6 +46,7 @@ export const bookingService = {
   getMyBookings,
   getRoomBookings,
   getCurrentlyBusyRoomIds,
+  getTodayBusyRoomIds,
   getAllBookings,
   cancelBooking,
   cancelBookingByAdmin,

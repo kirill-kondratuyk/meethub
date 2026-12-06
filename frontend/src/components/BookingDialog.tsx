@@ -20,6 +20,7 @@ import axios from 'axios';
 import { differenceInMinutes, format } from 'date-fns';
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
+import AnimatedBox from './AnimatedBox';
 import type { BookingRequest } from '../types';
 import { getErrorMessage } from '../utils/error';
 
@@ -135,7 +136,13 @@ const BookingDialog = ({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullWidth
+      maxWidth="sm"
+      sx={{ '& .MuiDialog-paper': { animation: 'mh-scale-in 0.3s ease-out both' } }}
+    >
       <DialogTitle>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <EventIcon color="primary" />
@@ -149,73 +156,87 @@ const BookingDialog = ({
           </Alert>
         )}
         <form onSubmit={handleSubmit} id="booking-form">
-          <TextField
-            label="Тема встречи"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <EditIcon fontSize="small" />
-                  </InputAdornment>
-                ),
-              },
-            }}
-            fullWidth
-            required
-            margin="normal"
-          />
-          <TextField
-            label="Время начала"
-            type="time"
-            value={startTime}
-            onChange={(event) => setStartTime(event.target.value)}
-            slotProps={{
-              inputLabel: { shrink: true },
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <AccessTimeIcon fontSize="small" />
-                  </InputAdornment>
-                ),
-              },
-            }}
-            fullWidth
-            required
-            margin="normal"
-          />
-          <FormControl fullWidth margin="normal">
-            <InputLabel id="booking-duration-label">Длительность</InputLabel>
-            <Select
-              labelId="booking-duration-label"
-              label="Длительность"
-              value={duration}
-              onChange={(event) => setDuration(Number(event.target.value))}
-            >
-              {DURATION_OPTIONS.map((option) => (
-                <MenuItem key={option} value={option}>
-                  {DURATION_LABELS[option]}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <TextField
-            label="Время окончания"
-            type="time"
-            value={endTime}
-            slotProps={{ inputLabel: { shrink: true } }}
-            fullWidth
-            disabled
-            margin="normal"
-          />
+          <AnimatedBox animation="fadeIn" delay={0}>
+            <TextField
+              label="Тема встречи"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <EditIcon fontSize="small" />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+              fullWidth
+              required
+              margin="normal"
+            />
+          </AnimatedBox>
+          <AnimatedBox animation="fadeIn" delay={0.1}>
+            <TextField
+              label="Время начала"
+              type="time"
+              value={startTime}
+              onChange={(event) => setStartTime(event.target.value)}
+              slotProps={{
+                inputLabel: { shrink: true },
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <AccessTimeIcon fontSize="small" />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+              fullWidth
+              required
+              margin="normal"
+            />
+          </AnimatedBox>
+          <AnimatedBox animation="fadeIn" delay={0.2}>
+            <FormControl fullWidth margin="normal">
+              <InputLabel id="booking-duration-label">Длительность</InputLabel>
+              <Select
+                labelId="booking-duration-label"
+                label="Длительность"
+                value={duration}
+                onChange={(event) => setDuration(Number(event.target.value))}
+              >
+                {DURATION_OPTIONS.map((option) => (
+                  <MenuItem key={option} value={option}>
+                    {DURATION_LABELS[option]}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </AnimatedBox>
+          <AnimatedBox animation="fadeIn" delay={0.3}>
+            <TextField
+              label="Время окончания"
+              type="time"
+              value={endTime}
+              slotProps={{ inputLabel: { shrink: true } }}
+              fullWidth
+              disabled
+              margin="normal"
+            />
+          </AnimatedBox>
         </form>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={submitting}>
           Отмена
         </Button>
-        <Button type="submit" form="booking-form" variant="contained" disabled={submitting}>
+        <Button
+          type="submit"
+          form="booking-form"
+          variant="contained"
+          disabled={submitting}
+          sx={{ '&:hover': { transform: 'scale(1.05)' } }}
+        >
           Забронировать
         </Button>
       </DialogActions>

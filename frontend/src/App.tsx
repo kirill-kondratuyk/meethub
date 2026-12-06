@@ -1,4 +1,4 @@
-import { CssBaseline } from '@mui/material';
+import { CssBaseline, GlobalStyles } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
@@ -10,11 +10,13 @@ import MyBookingsPage from './pages/MyBookingsPage';
 import RegisterPage from './pages/RegisterPage';
 import RoomBookingPage from './pages/RoomBookingPage';
 import RoomsPage from './pages/RoomsPage';
+import { animationsCss } from './styles/animations';
 import theme from './theme';
 
 const App = () => {
   return (
     <ThemeProvider theme={theme}>
+      <GlobalStyles styles={animationsCss} />
       <CssBaseline />
       <AuthProvider>
         <BrowserRouter>

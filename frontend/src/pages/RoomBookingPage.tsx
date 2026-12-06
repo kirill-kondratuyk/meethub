@@ -4,10 +4,10 @@ import {
   Box,
   Button,
   Chip,
-  CircularProgress,
   Grid,
   IconButton,
   Paper,
+  Skeleton,
   Snackbar,
   Stack,
   TextField,
@@ -15,12 +15,15 @@ import {
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EventIcon from '@mui/icons-material/Event';
+import EventNoteIcon from '@mui/icons-material/EventNote';
+import InfoIcon from '@mui/icons-material/Info';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import PeopleIcon from '@mui/icons-material/People';
 import PersonIcon from '@mui/icons-material/Person';
 import { addMinutes, format } from 'date-fns';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import AnimatedBox from '../components/AnimatedBox';
 import BookingDialog from '../components/BookingDialog';
 import { useUserNames } from '../hooks/useUserNames';
 import { bookingService } from '../services/bookingService';
@@ -220,9 +223,14 @@ const RoomBookingPage = () => {
 
   if (isLoading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-        <CircularProgress />
-      </Box>
+      <Grid container spacing={3}>
+        <Grid size={{ xs: 12, md: 5 }}>
+          <Skeleton variant="rectangular" height={400} animation="wave" sx={{ borderRadius: 3 }} />
+        </Grid>
+        <Grid size={{ xs: 12, md: 7 }}>
+          <Skeleton variant="rectangular" height={540} animation="wave" sx={{ borderRadius: 3 }} />
+        </Grid>
+      </Grid>
     );
   }
 
@@ -235,13 +243,14 @@ const RoomBookingPage = () => {
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 5 }}>
           {room && (
-            <Paper
-              sx={{
-                p: 3,
-                minHeight: 400,
-                background: 'linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%)',
-              }}
-            >
+            <AnimatedBox animation="slideInRight" sx={{ height: '100%' }}>
+              <Paper
+                sx={{
+                  p: 3,
+                  minHeight: 400,
+                  background: 'linear-gradient(135deg, #ecfdf5 0%, #f9fafb 100%)',
+                }}
+              >
               <Typography variant="h4" sx={{ fontWeight: 700 }} gutterBottom>
                 {room.name}
               </Typography>
@@ -259,27 +268,25 @@ const RoomBookingPage = () => {
               </Box>
 
               <Box sx={{ mt: 3 }}>
-                {activeBooking ? (
-                  <>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <InfoIcon color="primary" fontSize="small" />
+                  {activeBooking ? (
                     <Chip
                       label={`Занято до ${formatTime(activeBooking.endTime)}`}
-                      color="secondary"
+                      color="warning"
                       sx={{ fontWeight: 600 }}
                     />
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                      Освободится в {formatTime(activeBooking.endTime)}
-                    </Typography>
-                  </>
-                ) : (
-                  <>
-                    <Chip label="Свободно" color="primary" sx={{ fontWeight: 600 }} />
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                      {nextBookings.length > 0
-                        ? `Следующая бронь: ${formatTime(nextBookings[0].startTime)} – ${formatTime(nextBookings[0].endTime)}`
-                        : 'На сегодня броней нет'}
-                    </Typography>
-                  </>
-                )}
+                  ) : (
+                    <Chip label="Свободно" color="success" sx={{ fontWeight: 600 }} />
+                  )}
+                </Box>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                  {activeBooking
+                    ? `Освободится в ${formatTime(activeBooking.endTime)}`
+                    : nextBookings.length > 0
+                      ? `Следующая бронь: ${formatTime(nextBookings[0].startTime)} – ${formatTime(nextBookings[0].endTime)}`
+                      : 'На сегодня броней нет'}
+                </Typography>
               </Box>
 
               <Box sx={{ mt: 3 }}>
@@ -287,25 +294,52 @@ const RoomBookingPage = () => {
                   Забронировать сейчас:
                 </Typography>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                  <Button variant="outlined" size="small" onClick={() => openBookingDialog(getQuickStart(), 30)}>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<AddIcon />}
+                    onClick={() => openBookingDialog(getQuickStart(), 30)}
+                    sx={{ '&:hover': { transform: 'scale(1.05)' } }}
+                  >
                     30 мин
                   </Button>
-                  <Button variant="outlined" size="small" onClick={() => openBookingDialog(getQuickStart(), 60)}>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<AddIcon />}
+                    onClick={() => openBookingDialog(getQuickStart(), 60)}
+                    sx={{ '&:hover': { transform: 'scale(1.05)' } }}
+                  >
                     1 час
                   </Button>
-                  <Button variant="outlined" size="small" onClick={() => openBookingDialog(getQuickStart(), 90)}>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<AddIcon />}
+                    onClick={() => openBookingDialog(getQuickStart(), 90)}
+                    sx={{ '&:hover': { transform: 'scale(1.05)' } }}
+                  >
                     1.5 часа
                   </Button>
-                  <Button variant="outlined" size="small" onClick={() => openBookingDialog(getQuickStart(), 120)}>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<AddIcon />}
+                    onClick={() => openBookingDialog(getQuickStart(), 120)}
+                    sx={{ '&:hover': { transform: 'scale(1.05)' } }}
+                  >
                     2 часа
                   </Button>
                 </Box>
               </Box>
 
               <Box sx={{ mt: 3 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600 }} gutterBottom>
-                  Далее
-                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <EventNoteIcon color="primary" fontSize="small" />
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                    Далее
+                  </Typography>
+                </Box>
                 {nextBookings.length === 0 ? (
                   <Typography variant="body2" color="text.secondary">
                     Ближайших броней нет
@@ -330,12 +364,14 @@ const RoomBookingPage = () => {
                   </Stack>
                 )}
               </Box>
-            </Paper>
+              </Paper>
+            </AnimatedBox>
           )}
         </Grid>
 
         <Grid size={{ xs: 12, md: 7 }}>
-          <Paper sx={{ p: 3 }}>
+          <AnimatedBox animation="slideInLeft">
+            <Paper sx={{ p: 3 }}>
             <Box
               sx={{
                 display: 'flex',
@@ -360,16 +396,24 @@ const RoomBookingPage = () => {
             </Box>
 
             {isDayLoading && (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                <CircularProgress />
-              </Box>
+              <Stack spacing={1}>
+                {[0, 1, 2, 3, 4, 5].map((row) => (
+                  <Skeleton
+                    key={row}
+                    variant="rectangular"
+                    height={50}
+                    animation="wave"
+                    sx={{ borderRadius: 1 }}
+                  />
+                ))}
+              </Stack>
             )}
 
             {!isDayLoading && dayError && <Alert severity="error" sx={{ mb: 2 }}>{dayError}</Alert>}
 
             {!isDayLoading && !dayError && (
               <Stack spacing={1}>
-                {SLOT_TIMES.map((slotStartMinutes) => {
+                {SLOT_TIMES.map((slotStartMinutes, index) => {
                   const slotEndMinutes = slotStartMinutes + SLOT_STEP_MINUTES;
                   const busyBooking = dayBookings.find((booking) => {
                     return (
@@ -382,8 +426,10 @@ const RoomBookingPage = () => {
 
                   if (busyBooking) {
                     return (
-                      <Box
+                      <AnimatedBox
                         key={slotStartMinutes}
+                        animation="fadeIn"
+                        delay={index * 0.02}
                         sx={{
                           height: 50,
                           borderRadius: 1,
@@ -393,6 +439,10 @@ const RoomBookingPage = () => {
                           display: 'flex',
                           flexDirection: 'column',
                           justifyContent: 'center',
+                          '&:hover': {
+                            transform: 'scale(1.02)',
+                            boxShadow: '0 8px 16px -4px rgba(0, 0, 0, 0.25)',
+                          },
                         }}
                       >
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -401,31 +451,41 @@ const RoomBookingPage = () => {
                         <Typography variant="caption">
                           {userNames[busyBooking.userId] ?? 'Пользователь'} · {timeLabel}
                         </Typography>
-                      </Box>
+                      </AnimatedBox>
                     );
                   }
 
                   return (
-                    <Box
+                    <AnimatedBox
                       key={slotStartMinutes}
+                      animation="fadeIn"
+                      delay={index * 0.02}
                       sx={{
                         height: 50,
                         borderRadius: 1,
-                        bgcolor: '#f1f5f9',
+                        bgcolor: '#f3f4f6',
                         px: 2,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        '&:hover': {
+                          backgroundColor: 'primary.light',
+                          '& .slot-time': { color: 'common.white' },
+                          '& .slot-icon': { color: 'common.white', transform: 'scale(1.1)' },
+                          '& .slot-event-icon': { color: 'common.white' },
+                        },
                       }}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <EventIcon fontSize="small" color="action" />
-                        <Typography variant="body2">{timeLabel}</Typography>
+                        <EventIcon className="slot-event-icon" fontSize="small" color="action" />
+                        <Typography variant="body2" className="slot-time">{timeLabel}</Typography>
                       </Box>
                       <IconButton
                         size="small"
                         color="primary"
+                        className="slot-icon"
                         aria-label={`Забронировать слот ${timeLabel}`}
+                        sx={{ '&:hover': { transform: 'scale(1.1)' } }}
                         onClick={() => {
                           const startDate = new Date(`${selectedDate}T${timeLabel}:00`);
                           openBookingDialog(startDate, DEFAULT_BOOKING_MINUTES);
@@ -433,12 +493,13 @@ const RoomBookingPage = () => {
                       >
                         <AddIcon />
                       </IconButton>
-                    </Box>
+                    </AnimatedBox>
                   );
                 })}
               </Stack>
             )}
-          </Paper>
+            </Paper>
+          </AnimatedBox>
         </Grid>
       </Grid>
 

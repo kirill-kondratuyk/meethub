@@ -4,13 +4,14 @@ import {
   Button,
   Checkbox,
   Chip,
-  CircularProgress,
   FormControl,
+  FormControlLabel,
+  FormGroup,
   InputLabel,
-  ListItemText,
   MenuItem,
   Paper,
   Select,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -20,51 +21,27 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import CastIcon from '@mui/icons-material/Cast';
-import DevicesOtherIcon from '@mui/icons-material/DevicesOther';
-import DrawIcon from '@mui/icons-material/Draw';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import EventBusyIcon from '@mui/icons-material/EventBusy';
+import GroupIcon from '@mui/icons-material/Group';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import MeetingRoomIcon from '@mui/icons-material/MeetingRoom';
-import PeopleIcon from '@mui/icons-material/People';
-import PhoneIcon from '@mui/icons-material/Phone';
-import TvIcon from '@mui/icons-material/Tv';
-import VideocamIcon from '@mui/icons-material/Videocam';
-import WifiIcon from '@mui/icons-material/Wifi';
+import ScheduleIcon from '@mui/icons-material/Schedule';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import AnimatedBox from '../components/AnimatedBox';
+import { AVAILABLE_EQUIPMENT, getEquipmentIcon } from '../constants/equipment';
 import { bookingService } from '../services/bookingService';
 import { roomService } from '../services/roomService';
 import type { Room, RoomFilters } from '../types';
 import { getErrorMessage } from '../utils/error';
 
-const equipmentIcon = (item: string) => {
-  const value = item.toLowerCase();
-  if (value.includes('видео') || value.includes('video')) {
-    return <VideocamIcon fontSize="small" />;
-  }
-  if (value.includes('телевизор') || value.includes('tv')) {
-    return <TvIcon fontSize="small" />;
-  }
-  if (value.includes('проектор') || value.includes('projector')) {
-    return <CastIcon fontSize="small" />;
-  }
-  if (value.includes('телефон') || value.includes('phone')) {
-    return <PhoneIcon fontSize="small" />;
-  }
-  if (value.includes('wi-fi') || value.includes('wifi')) {
-    return <WifiIcon fontSize="small" />;
-  }
-  if (value.includes('доска') || value.includes('board')) {
-    return <DrawIcon fontSize="small" />;
-  }
-  return <DevicesOtherIcon fontSize="small" />;
-};
-
 const RoomsPage = () => {
   const navigate = useNavigate();
   const [allRooms, setAllRooms] = useState<Room[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
-  const [busyRoomIds, setBusyRoomIds] = useState<number[]>([]);
+  const [currentBusyIds, setCurrentBusyIds] = useState<number[]>([]);
+  const [todayBusyIds, setTodayBusyIds] = useState<number[]>([]);
   const [location, setLocation] = useState('');
   const [minCapacity, setMinCapacity] = useState('');
   const [equipment, setEquipment] = useState<string[]>([]);
@@ -84,9 +61,13 @@ const RoomsPage = () => {
   }, []);
 
   useEffect(() => {
-    bookingService.getCurrentlyBusyRoomIds()
-      .then(setBusyRoomIds)
-      .catch(() => setBusyRoomIds([]));
+    Promise.all([
+      bookingService.getCurrentlyBusyRoomIds().catch(() => []),
+      bookingService.getTodayBusyRoomIds().catch(() => []),
+    ]).then(([currentIds, todayIds]) => {
+      setCurrentBusyIds(currentIds);
+      setTodayBusyIds(todayIds);
+    });
   }, []);
 
   useEffect(() => {
@@ -121,15 +102,40 @@ const RoomsPage = () => {
     [allRooms],
   );
 
-  const equipmentOptions = useMemo(
-    () => Array.from(new Set(allRooms.flatMap((room) => room.equipment))).sort(),
-    [allRooms],
-  );
-
   const resetFilters = () => {
     setLocation('');
     setMinCapacity('');
     setEquipment([]);
+  };
+
+  const toggleEquipment = (item: string) => {
+    setEquipment((previous) => (
+      previous.includes(item)
+        ? previous.filter((value) => value !== item)
+        : [...previous, item]
+    ));
+  };
+
+  const getStatus = (roomId: number) => {
+    if (currentBusyIds.includes(roomId)) {
+      return {
+        label: 'Занято сейчас',
+        color: 'warning' as const,
+        icon: <EventBusyIcon fontSize="small" />,
+      };
+    }
+    if (todayBusyIds.includes(roomId)) {
+      return {
+        label: 'Есть брони сегодня',
+        color: 'primary' as const,
+        icon: <ScheduleIcon fontSize="small" />,
+      };
+    }
+    return {
+      label: 'Свободно',
+      color: 'success' as const,
+      icon: <CheckCircleIcon fontSize="small" />,
+    };
   };
 
   return (
@@ -138,73 +144,75 @@ const RoomsPage = () => {
         Переговорные комнаты
       </Typography>
 
-      <Paper sx={{ p: 2, mb: 3 }}>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
-          <FormControl size="small" sx={{ minWidth: 200 }}>
-            <InputLabel id="location-filter-label">Локация</InputLabel>
-            <Select
-              labelId="location-filter-label"
-              label="Локация"
-              value={location}
-              onChange={(event) => setLocation(event.target.value)}
-            >
-              <MenuItem value="">Все локации</MenuItem>
-              {locations.map((item) => (
-                <MenuItem key={item} value={item}>
-                  {item}
-                </MenuItem>
+      <AnimatedBox animation="slideInUp">
+        <Paper sx={{ p: 2, mb: 3 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
+            <FormControl size="small" sx={{ minWidth: 220 }}>
+              <InputLabel id="location-filter-label">Локация</InputLabel>
+              <Select
+                labelId="location-filter-label"
+                label="Локация"
+                value={location}
+                onChange={(event) => setLocation(event.target.value)}
+              >
+                <MenuItem value="">Все локации</MenuItem>
+                {locations.map((item) => (
+                  <MenuItem key={item} value={item}>
+                    {item}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+
+            <TextField
+              label="Мин. вместимость"
+              type="number"
+              size="small"
+              value={minCapacity}
+              onChange={(event) => setMinCapacity(event.target.value)}
+              slotProps={{ htmlInput: { min: 1 } }}
+              sx={{ width: 180 }}
+            />
+
+            <Button variant="outlined" onClick={resetFilters}>
+              Сбросить фильтры
+            </Button>
+          </Box>
+
+          <Box sx={{ mt: 2 }}>
+            <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+              Оборудование
+            </Typography>
+            <FormGroup row>
+              {AVAILABLE_EQUIPMENT.map((item) => (
+                <FormControlLabel
+                  key={item}
+                  control={(
+                    <Checkbox
+                      checked={equipment.includes(item)}
+                      onChange={() => toggleEquipment(item)}
+                    />
+                  )}
+                  label={item}
+                />
               ))}
-            </Select>
-          </FormControl>
-
-          <TextField
-            label="Мин. вместимость"
-            type="number"
-            size="small"
-            value={minCapacity}
-            onChange={(event) => setMinCapacity(event.target.value)}
-            slotProps={{ htmlInput: { min: 1 } }}
-            sx={{ width: 180 }}
-          />
-
-          <FormControl size="small" sx={{ minWidth: 260 }}>
-            <InputLabel id="equipment-filter-label">Оборудование</InputLabel>
-            <Select
-              labelId="equipment-filter-label"
-              label="Оборудование"
-              multiple
-              value={equipment}
-              onChange={(event) => {
-                const value = event.target.value;
-                setEquipment(typeof value === 'string' ? value.split(',') : value);
-              }}
-              renderValue={(selected) => (
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                  {selected.map((item) => (
-                    <Chip key={item} label={item} size="small" />
-                  ))}
-                </Box>
-              )}
-            >
-              {equipmentOptions.map((item) => (
-                <MenuItem key={item} value={item}>
-                  <Checkbox checked={equipment.includes(item)} size="small" />
-                  <ListItemText primary={item} />
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-
-          <Button variant="outlined" onClick={resetFilters}>
-            Сбросить фильтры
-          </Button>
-        </Box>
-      </Paper>
+            </FormGroup>
+          </Box>
+        </Paper>
+      </AnimatedBox>
 
       {isLoading && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-          <CircularProgress />
-        </Box>
+        <Paper sx={{ p: 2 }}>
+          {[0, 1, 2, 3, 4].map((row) => (
+            <Skeleton
+              key={row}
+              variant="rectangular"
+              height={48}
+              animation="wave"
+              sx={{ mb: 1, borderRadius: 1 }}
+            />
+          ))}
+        </Paper>
       )}
 
       {!isLoading && error && <Alert severity="error">{error}</Alert>}
@@ -222,19 +230,19 @@ const RoomsPage = () => {
               <TableRow>
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <MeetingRoomIcon fontSize="small" color="action" />
+                    <MeetingRoomIcon fontSize="small" color="primary" />
                     Название
                   </Box>
                 </TableCell>
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <LocationOnIcon fontSize="small" color="action" />
+                    <LocationOnIcon fontSize="small" color="primary" />
                     Локация
                   </Box>
                 </TableCell>
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <PeopleIcon fontSize="small" color="action" />
+                    <GroupIcon fontSize="small" color="primary" />
                     Вместимость
                   </Box>
                 </TableCell>
@@ -245,19 +253,21 @@ const RoomsPage = () => {
             </TableHead>
             <TableBody>
               {rooms.map((room, index) => {
-                const isBusy = busyRoomIds.includes(room.id);
+                const status = getStatus(room.id);
                 return (
                   <TableRow
                     key={room.id}
                     hover
+                    className="mh-slide-in-up"
                     sx={{
-                      backgroundColor: index % 2 === 0 ? 'background.paper' : '#f8fafc',
-                      '&:hover': { backgroundColor: '#f1f5f9' },
+                      animationDelay: `${index * 0.05}s`,
+                      backgroundColor: index % 2 === 0 ? 'background.paper' : '#f3f4f6',
+                      '&:hover': { backgroundColor: '#e5e7eb' },
                     }}
                   >
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <MeetingRoomIcon fontSize="small" color="action" />
+                        <MeetingRoomIcon fontSize="small" color="primary" />
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>
                           {room.name}
                         </Typography>
@@ -271,7 +281,7 @@ const RoomsPage = () => {
                     </TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                        <PeopleIcon fontSize="small" color="action" />
+                        <GroupIcon fontSize="small" color="action" />
                         {room.capacity}
                       </Box>
                     </TableCell>
@@ -281,10 +291,17 @@ const RoomsPage = () => {
                           room.equipment.map((item) => (
                             <Chip
                               key={item}
-                              icon={equipmentIcon(item)}
+                              icon={getEquipmentIcon(item) ?? undefined}
                               label={item}
                               size="small"
                               variant="outlined"
+                              sx={{
+                                '&:hover': {
+                                  transform: 'scale(1.1)',
+                                  backgroundColor: 'primary.light',
+                                  color: 'common.white',
+                                },
+                              }}
                             />
                           ))
                         ) : (
@@ -295,24 +312,19 @@ const RoomsPage = () => {
                       </Box>
                     </TableCell>
                     <TableCell>
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                        <Chip
-                          label={isBusy ? 'Занято' : 'Свободно'}
-                          size="small"
-                          color={isBusy ? 'secondary' : 'primary'}
-                        />
-                        {isBusy && (
-                          <Typography variant="caption" color="text.secondary">
-                            Занято сейчас
-                          </Typography>
-                        )}
-                      </Box>
+                      <Chip
+                        label={status.label}
+                        size="small"
+                        color={status.color}
+                        icon={status.icon}
+                      />
                     </TableCell>
                     <TableCell align="right">
                       <Button
                         variant="contained"
                         size="small"
                         onClick={() => navigate(`/rooms/${room.id}`)}
+                        sx={{ '&:hover': { transform: 'scale(1.05)' } }}
                       >
                         Забронировать
                       </Button>

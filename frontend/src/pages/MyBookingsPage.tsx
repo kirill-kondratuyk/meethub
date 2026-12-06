@@ -2,17 +2,19 @@ import {
   Alert,
   Box,
   Chip,
-  CircularProgress,
   IconButton,
   Paper,
+  Skeleton,
   Snackbar,
   Stack,
   Typography,
 } from '@mui/material';
 import CancelIcon from '@mui/icons-material/Cancel';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
+import EventIcon from '@mui/icons-material/Event';
 import { format, isToday, isTomorrow } from 'date-fns';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import AnimatedBox from '../components/AnimatedBox';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { bookingService } from '../services/bookingService';
 import { roomService } from '../services/roomService';
@@ -108,9 +110,17 @@ const MyBookingsPage = () => {
       </Typography>
 
       {isLoading && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-          <CircularProgress />
-        </Box>
+        <Stack spacing={2}>
+          {[0, 1, 2].map((row) => (
+            <Skeleton
+              key={row}
+              variant="rectangular"
+              height={96}
+              animation="wave"
+              sx={{ borderRadius: 2 }}
+            />
+          ))}
+        </Stack>
       )}
 
       {!isLoading && error && <Alert severity="error">{error}</Alert>}
@@ -124,60 +134,84 @@ const MyBookingsPage = () => {
         </Box>
       )}
 
-      {!isLoading && !error && groups.map((group) => (
-        <Paper key={group.title} sx={{ p: 2, mb: 2 }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-            {group.title}
-          </Typography>
-          <Stack spacing={2} sx={{ mt: 2 }}>
-            {group.items.map((booking) => (
-              <Box
-                key={booking.id}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 2,
-                  p: 2,
-                  borderRadius: 2,
-                  border: '1px solid',
-                  borderColor: 'divider',
-                }}
-              >
-                <Box sx={{ minWidth: 72 }}>
-                  <Typography variant="h6" color="primary.main" sx={{ fontWeight: 700 }}>
-                    {format(new Date(booking.startTime), 'HH:mm')}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {formatDuration(booking.startTime, booking.endTime)}
-                  </Typography>
-                </Box>
-                <Box sx={{ flexGrow: 1 }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                    {booking.title}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {roomNames[booking.roomId] ?? `Комната #${booking.roomId}`}
-                  </Typography>
-                </Box>
-                <Chip
-                  size="small"
-                  variant="outlined"
-                  label={BOOKING_STATUS_LABELS[booking.status]}
-                  color={bookingStatusColor(booking.status)}
-                />
-                {booking.status !== 'CANCELLED' && (
-                  <IconButton
-                    aria-label="Отменить бронирование"
-                    color="secondary"
-                    onClick={() => setCancelTarget(booking)}
+      {!isLoading && !error && groups.map((group, groupIndex) => (
+        <AnimatedBox
+          key={group.title}
+          animation="slideInUp"
+          delay={groupIndex * 0.1}
+        >
+          <Paper sx={{ p: 2, mb: 2 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+              {group.title}
+            </Typography>
+            <Stack spacing={2} sx={{ mt: 2 }}>
+              {group.items.map((booking, itemIndex) => (
+                <AnimatedBox
+                  key={booking.id}
+                  animation="fadeIn"
+                  delay={itemIndex * 0.05}
+                >
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 2,
+                      p: 2,
+                      borderRadius: 2,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      '&:hover': {
+                        transform: 'scale(1.02)',
+                        boxShadow: '0 8px 16px -4px rgba(0, 0, 0, 0.2)',
+                      },
+                    }}
                   >
-                    <CancelIcon />
-                  </IconButton>
-                )}
-              </Box>
-            ))}
-          </Stack>
-        </Paper>
+                    <Box sx={{ minWidth: 72 }}>
+                      <Typography variant="h6" color="primary.main" sx={{ fontWeight: 700 }}>
+                        {format(new Date(booking.startTime), 'HH:mm')}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {formatDuration(booking.startTime, booking.endTime)}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ flexGrow: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <EventIcon fontSize="small" color="primary" />
+                        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                          {booking.title}
+                        </Typography>
+                      </Box>
+                      <Typography variant="body2" color="text.secondary">
+                        {roomNames[booking.roomId] ?? `Комната #${booking.roomId}`}
+                      </Typography>
+                    </Box>
+                    <Chip
+                      size="small"
+                      variant="outlined"
+                      label={BOOKING_STATUS_LABELS[booking.status]}
+                      color={bookingStatusColor(booking.status)}
+                    />
+                    {booking.status !== 'CANCELLED' && (
+                      <IconButton
+                        aria-label="Отменить бронирование"
+                        color="secondary"
+                        sx={{
+                          '&:hover': {
+                            transform: 'scale(1.1)',
+                            color: 'error.main',
+                          },
+                        }}
+                        onClick={() => setCancelTarget(booking)}
+                      >
+                        <CancelIcon />
+                      </IconButton>
+                    )}
+                  </Box>
+                </AnimatedBox>
+              ))}
+            </Stack>
+          </Paper>
+        </AnimatedBox>
       ))}
 
       <ConfirmDialog

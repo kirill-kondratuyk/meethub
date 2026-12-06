@@ -87,6 +87,11 @@ public class BookingService {
     }
 
     @Transactional(readOnly = true)
+    public List<Long> getRoomIdsBookedToday() {
+        return bookingRepository.findRoomIdsBookedOnDate(LocalDate.now());
+    }
+
+    @Transactional(readOnly = true)
     public List<BookingResponse> getMyBookings(Long userId) {
         return bookingRepository.findByUserId(userId).stream()
                 .map(this::toResponse)

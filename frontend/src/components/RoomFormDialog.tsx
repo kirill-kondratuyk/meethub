@@ -1,17 +1,22 @@
 import {
   Alert,
+  Box,
   Button,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
+  FormGroup,
   Grid,
   TextField,
+  Typography,
 } from '@mui/material';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { AVAILABLE_EQUIPMENT } from '../constants/equipment';
 import type { Room, RoomRequest } from '../types';
-import { equipmentFromString, equipmentToString } from '../utils/equipment';
 import { getErrorMessage } from '../utils/error';
 
 interface RoomFormDialogProps {
@@ -25,7 +30,7 @@ const RoomFormDialog = ({ open, room, onClose, onSubmit }: RoomFormDialogProps) 
   const [name, setName] = useState('');
   const [capacity, setCapacity] = useState('');
   const [location, setLocation] = useState('');
-  const [equipment, setEquipment] = useState('');
+  const [equipment, setEquipment] = useState<string[]>([]);
   const [workingHoursStart, setWorkingHoursStart] = useState('09:00');
   const [workingHoursEnd, setWorkingHoursEnd] = useState('18:00');
   const [error, setError] = useState<string | null>(null);
@@ -36,13 +41,21 @@ const RoomFormDialog = ({ open, room, onClose, onSubmit }: RoomFormDialogProps) 
       setName(room?.name ?? '');
       setCapacity(room ? String(room.capacity) : '');
       setLocation(room?.location ?? '');
-      setEquipment(equipmentToString(room?.equipment ?? []));
+      setEquipment((room?.equipment ?? []).filter((item) => AVAILABLE_EQUIPMENT.includes(item)));
       setWorkingHoursStart(room?.workingHoursStart.slice(0, 5) ?? '09:00');
       setWorkingHoursEnd(room?.workingHoursEnd.slice(0, 5) ?? '18:00');
       setError(null);
       setSubmitting(false);
     }
   }, [open, room]);
+
+  const toggleEquipment = (item: string) => {
+    setEquipment((previous) => (
+      previous.includes(item)
+        ? previous.filter((value) => value !== item)
+        : [...previous, item]
+    ));
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -73,7 +86,7 @@ const RoomFormDialog = ({ open, room, onClose, onSubmit }: RoomFormDialogProps) 
       name: name.trim(),
       capacity: capacityValue,
       location: location.trim(),
-      equipment: equipmentFromString(equipment),
+      equipment,
       workingHoursStart,
       workingHoursEnd,
     };
@@ -89,7 +102,13 @@ const RoomFormDialog = ({ open, room, onClose, onSubmit }: RoomFormDialogProps) 
   };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullWidth
+      maxWidth="md"
+      sx={{ '& .MuiDialog-paper': { animation: 'mh-scale-in 0.3s ease-out both' } }}
+    >
       <DialogTitle>{room ? 'Редактирование комнаты' : 'Новая комната'}</DialogTitle>
       <DialogContent>
         {error && (
@@ -130,15 +149,6 @@ const RoomFormDialog = ({ open, room, onClose, onSubmit }: RoomFormDialogProps) 
             </Grid>
             <Grid size={{ xs: 12, md: 6 }}>
               <TextField
-                label="Оборудование (через запятую)"
-                value={equipment}
-                onChange={(event) => setEquipment(event.target.value)}
-                placeholder="Проектор, доска"
-                fullWidth
-              />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <TextField
                 label="Начало работы"
                 type="time"
                 value={workingHoursStart}
@@ -159,6 +169,34 @@ const RoomFormDialog = ({ open, room, onClose, onSubmit }: RoomFormDialogProps) 
                 required
               />
             </Grid>
+            <Grid size={{ xs: 12 }}>
+              <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                Оборудование
+              </Typography>
+              <Box
+                sx={{
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  borderRadius: 2,
+                  p: 1.5,
+                }}
+              >
+                <FormGroup row>
+                  {AVAILABLE_EQUIPMENT.map((item) => (
+                    <FormControlLabel
+                      key={item}
+                      control={(
+                        <Checkbox
+                          checked={equipment.includes(item)}
+                          onChange={() => toggleEquipment(item)}
+                        />
+                      )}
+                      label={item}
+                    />
+                  ))}
+                </FormGroup>
+              </Box>
+            </Grid>
           </Grid>
         </form>
       </DialogContent>
@@ -166,7 +204,13 @@ const RoomFormDialog = ({ open, room, onClose, onSubmit }: RoomFormDialogProps) 
         <Button onClick={onClose} disabled={submitting}>
           Отмена
         </Button>
-        <Button type="submit" form="room-form" variant="contained" disabled={submitting}>
+        <Button
+          type="submit"
+          form="room-form"
+          variant="contained"
+          disabled={submitting}
+          sx={{ '&:hover': { transform: 'scale(1.05)' } }}
+        >
           Сохранить
         </Button>
       </DialogActions>

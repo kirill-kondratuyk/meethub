@@ -13,6 +13,14 @@ import MeetingRoomIcon from '@mui/icons-material/MeetingRoom';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+const appBarButtonSx = {
+  color: 'inherit',
+  '&:hover': {
+    backgroundColor: 'primary.light',
+    transform: 'scale(1.05)',
+  },
+};
+
 const Layout = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -26,7 +34,11 @@ const Layout = () => {
 
   return (
     <Box sx={{ minHeight: '100vh', backgroundColor: 'background.default' }}>
-      <AppBar position="static" elevation={0} sx={{ minHeight: 64 }}>
+      <AppBar
+        position="static"
+        elevation={0}
+        sx={{ minHeight: 64, animation: 'mh-fade-in 0.3s ease-out both' }}
+      >
         <Toolbar
           sx={{
             minHeight: 64,
@@ -36,19 +48,26 @@ const Layout = () => {
             gap: 1,
           }}
         >
-          <Typography
-            variant="h6"
-            component="div"
-            sx={{ flexGrow: 1, cursor: 'pointer', fontWeight: 700 }}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              flexGrow: 1,
+              cursor: 'pointer',
+            }}
             onClick={() => navigate('/rooms')}
           >
-            MeetHub
-          </Typography>
+            <img src="/logo.svg" alt="MeetHub" style={{ height: 32, marginRight: 12 }} />
+            <Typography variant="h6" sx={{ fontWeight: 700, color: 'common.white' }}>
+              MeetHub
+            </Typography>
+          </Box>
           {user && (
             <>
               <Button
                 color="inherit"
                 startIcon={<MeetingRoomIcon />}
+                sx={appBarButtonSx}
                 onClick={() => navigate('/rooms')}
               >
                 Комнаты
@@ -56,6 +75,7 @@ const Layout = () => {
               <Button
                 color="inherit"
                 startIcon={<EventIcon />}
+                sx={appBarButtonSx}
                 onClick={() => navigate('/my-bookings')}
               >
                 Мои бронирования
@@ -64,6 +84,7 @@ const Layout = () => {
                 <Button
                   color="inherit"
                   startIcon={<AdminPanelSettingsIcon />}
+                  sx={appBarButtonSx}
                   onClick={() => navigate('/admin')}
                 >
                   Админ-панель
@@ -74,9 +95,10 @@ const Layout = () => {
                   sx={{
                     width: 32,
                     height: 32,
-                    bgcolor: 'primary.dark',
+                    bgcolor: 'primary.light',
                     fontSize: 14,
                     fontWeight: 600,
+                    '&:hover': { transform: 'scale(1.1)' },
                   }}
                 >
                   {initials}
@@ -85,7 +107,12 @@ const Layout = () => {
                   {user.username}
                 </Typography>
               </Box>
-              <Button color="inherit" startIcon={<LogoutIcon />} onClick={handleLogout}>
+              <Button
+                color="inherit"
+                startIcon={<LogoutIcon />}
+                sx={appBarButtonSx}
+                onClick={handleLogout}
+              >
                 Выйти
               </Button>
             </>
