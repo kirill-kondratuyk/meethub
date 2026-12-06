@@ -1,0 +1,123 @@
+package com.meethub.booking.service;
+
+import com.meethub.booking.dto.BookingRequest;
+import com.meethub.booking.dto.BookingResponse;
+import com.meethub.booking.entity.Booking;
+import com.meethub.booking.entity.BookingStatus;
+import com.meethub.booking.event.EventPublisher;
+import com.meethub.booking.exception.BookingConflictException;
+import com.meethub.booking.exception.BookingNotFoundException;
+import com.meethub.booking.exception.InvalidBookingTimeException;
+import com.meethub.booking.repository.BookingRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class BookingService {
+
+    private static final LocalTime WORKING_HOURS_START = LocalTime.of(9, 0);
+    private static final LocalTime WORKING_HOURS_END = LocalTime.of(18, 0);
+    private static final long MINIMUM_DURATION_MINUTES = 30;
+
+    private final BookingRepository bookingRepository;
+    private final EventPublisher eventPublisher;
+
+    @Transactional
+    public BookingResponse createBooking(BookingRequest request, Long userId) {
+        validateTimeRange(request);
+
+        List<Booking> overlapping = bookingRepository.findOverlappingBookings(
+                request.roomId(), request.startTime(), request.endTime());
+        if (!overlapping.isEmpty()) {
+            throw new BookingConflictException("Room is already booked for the requested time range");
+        }
+
+        Booking booking = new Booking();
+        booking.setTitle(request.title());
+        booking.setStartTime(request.startTime());
+        booking.setEndTime(request.endTime());
+        booking.setStatus(BookingStatus.CONFIRMED);
+        booking.setUserId(userId);
+        booking.setRoomId(request.roomId());
+        Booking saved = bookingRepository.save(booking);
+
+        eventPublisher.publishBookingCreatedEvent(saved);
+
+        return toResponse(saved);
+    }
+
+    @Transactional
+    public void cancelBooking(Long bookingId, Long userId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new BookingNotFoundException("Booking not found with id: " + bookingId));
+
+        if (!booking.getUserId().equals(userId)) {
+            throw new AccessDeniedException("Booking belongs to another user");
+        }
+
+        booking.setStatus(BookingStatus.CANCELLED);
+        bookingRepository.save(booking);
+
+        eventPublisher.publishBookingCancelledEvent(booking.getId(), booking.getRoomId(), booking.getUserId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getMyBookings(Long userId) {
+        return bookingRepository.findByUserId(userId).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getRoomBookings(Long roomId, LocalDate date) {
+        return bookingRepository.findByRoomIdAndStartTimeBetween(
+                        roomId, date.atStartOfDay(), date.atTime(LocalTime.MAX)).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getAllBookings() {
+        return bookingRepository.findAll().stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    private void validateTimeRange(BookingRequest request) {
+        if (!request.startTime().isBefore(request.endTime())) {
+            throw new InvalidBookingTimeException("Start time must be before end time");
+        }
+
+        LocalTime start = request.startTime().toLocalTime();
+        LocalTime end = request.endTime().toLocalTime();
+        if (start.isBefore(WORKING_HOURS_START) || end.isAfter(WORKING_HOURS_END)) {
+            throw new InvalidBookingTimeException("Booking must be within working hours 09:00 - 18:00");
+        }
+
+        long durationMinutes = Duration.between(request.startTime(), request.endTime()).toMinutes();
+        if (durationMinutes < MINIMUM_DURATION_MINUTES) {
+            throw new InvalidBookingTimeException("Booking must last at least 30 minutes");
+        }
+    }
+
+    private BookingResponse toResponse(Booking booking) {
+        return new BookingResponse(
+                booking.getId(),
+                booking.getTitle(),
+                booking.getStartTime(),
+                booking.getEndTime(),
+                booking.getStatus(),
+                booking.getUserId(),
+                booking.getRoomId(),
+                booking.getCreatedAt()
+        );
+    }
+}

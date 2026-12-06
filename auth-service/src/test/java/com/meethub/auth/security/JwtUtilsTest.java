@@ -26,14 +26,14 @@ class JwtUtilsTest {
 
     @Test
     void shouldGenerateTokenWithSubject() {
-        String token = jwtUtils.generateToken("user@meethub.local", "USER");
+        String token = jwtUtils.generateToken("user@meethub.local", "USER", 1L);
 
         assertThat(jwtUtils.extractUsername(token)).isEqualTo("user@meethub.local");
     }
 
     @Test
     void shouldValidateValidToken() {
-        String token = jwtUtils.generateToken("user@meethub.local", "USER");
+        String token = jwtUtils.generateToken("user@meethub.local", "USER", 1L);
 
         assertThat(jwtUtils.validateToken(token)).isTrue();
     }
@@ -46,7 +46,7 @@ class JwtUtilsTest {
     @Test
     void shouldRejectExpiredToken() {
         ReflectionTestUtils.setField(jwtUtils, "expiration", -1000L);
-        String token = jwtUtils.generateToken("user@meethub.local", "USER");
+        String token = jwtUtils.generateToken("user@meethub.local", "USER", 1L);
 
         assertThat(jwtUtils.validateToken(token)).isFalse();
     }

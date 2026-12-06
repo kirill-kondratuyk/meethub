@@ -10,9 +10,10 @@ Microservice platform for meeting room booking and scheduling.
 | api-gateway | Single entry point for client requests | 8000 |
 | auth-service | Authentication and authorization | 8081 |
 | room-service | Meeting room management (PostgreSQL, jsonb equipment) | 8082 |
-| booking-service | Room booking management | 8083 |
+| booking-service | Booking management with overlap detection (RabbitMQ events) | 8083 |
 | notification-service | Email and in-app notifications | 8084 |
 | frontend | Web client | 3000 |
+| rabbitmq | Message broker | 5672, 15672 |
 
 ## Requirements
 
@@ -40,6 +41,18 @@ Eureka dashboard: http://localhost:8761
 | DELETE | /api/rooms/{id} | ADMIN |
 
 Room service stores equipment as PostgreSQL `jsonb` and uses soft delete through the `isActive` flag. The service is available on port 8082, its database on port 5433.
+
+## Booking Service API
+
+| Method | Path | Access |
+| --- | --- | --- |
+| POST | /api/bookings | Authenticated |
+| GET | /api/bookings/my | Authenticated |
+| DELETE | /api/bookings/{id}/cancel | Authenticated |
+| GET | /api/bookings/room/{roomId}?date=YYYY-MM-DD | Authenticated |
+| GET | /api/bookings/admin/all | ADMIN |
+
+Booking service runs on port 8083 with PostgreSQL on port 5434. Bookings are limited to working hours 09:00 - 18:00, minimum duration 30 minutes, and overlapping bookings for the same room are rejected with 409. Created and cancelled bookings are published to RabbitMQ exchange `booking.exchange` with routing keys `booking.created` and `booking.cancelled`. RabbitMQ management UI is available on http://localhost:15672.
 
 ## Docker
 

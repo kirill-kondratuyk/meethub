@@ -1,0 +1,33 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: booking-service
+  datasource:
+    url: jdbc:postgresql://postgres-booking:5432/booking_db
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka
+
+jwt:
+  secret: ${JWT_SECRET:bWVldGh1Yl9zdXBlcl9zZWNyZXRfand0X2tleV9mb3JfdW5pdmVyc2l0eV9wcm9qZWN0XzIwMjQ=}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
