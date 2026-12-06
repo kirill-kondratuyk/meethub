@@ -1,0 +1,30 @@
+import api from './api';
+import type { Booking, BookingRequest } from '../types';
+
+const createBooking = async (request: BookingRequest): Promise<Booking> => {
+  const { data } = await api.post<Booking>('/api/bookings', request);
+  return data;
+};
+
+const getMyBookings = async (): Promise<Booking[]> => {
+  const { data } = await api.get<Booking[]>('/api/bookings/my');
+  return data;
+};
+
+const getRoomBookings = async (roomId: number, date: string): Promise<Booking[]> => {
+  const { data } = await api.get<Booking[]>(`/api/bookings/room/${roomId}`, {
+    params: { date },
+  });
+  return data;
+};
+
+const cancelBooking = async (id: number): Promise<void> => {
+  await api.delete(`/api/bookings/${id}/cancel`);
+};
+
+export const bookingService = {
+  createBooking,
+  getMyBookings,
+  getRoomBookings,
+  cancelBooking,
+};
