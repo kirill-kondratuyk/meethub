@@ -1,4 +1,10 @@
+import { format } from 'date-fns';
+
 const WORKING_DAY_START_HOUR = 9;
+
+export const formatDateTime = (value: string): string => {
+  return format(new Date(value), 'dd.MM.yyyy HH:mm');
+};
 
 export const parseLocalTimeMinutes = (value: string): number => {
   const match = value.match(/T(\d{2}):(\d{2})/);

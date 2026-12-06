@@ -18,6 +18,11 @@ const getRoomBookings = async (roomId: number, date: string): Promise<Booking[]>
   return data;
 };
 
+const getAllBookings = async (): Promise<Booking[]> => {
+  const { data } = await api.get<Booking[]>('/api/bookings/admin/all');
+  return data;
+};
+
 const cancelBooking = async (id: number): Promise<void> => {
   await api.delete(`/api/bookings/${id}/cancel`);
 };
@@ -26,5 +31,6 @@ export const bookingService = {
   createBooking,
   getMyBookings,
   getRoomBookings,
+  getAllBookings,
   cancelBooking,
 };
