@@ -26,6 +26,13 @@ public class RoomService {
     }
 
     @Transactional(readOnly = true)
+    public List<RoomResponse> getAllRoomsForAdmin() {
+        return roomRepository.findAll().stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public RoomResponse getRoomById(Long id) {
         return toResponse(findActiveRoom(id));
     }

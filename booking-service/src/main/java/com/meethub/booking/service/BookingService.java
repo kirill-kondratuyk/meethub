@@ -69,6 +69,17 @@ public class BookingService {
         eventPublisher.publishBookingCancelledEvent(booking.getId(), booking.getRoomId(), booking.getUserId());
     }
 
+    @Transactional
+    public void cancelBookingByAdmin(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new BookingNotFoundException("Booking not found with id: " + bookingId));
+
+        booking.setStatus(BookingStatus.CANCELLED);
+        bookingRepository.save(booking);
+
+        eventPublisher.publishBookingCancelledEvent(booking.getId(), booking.getRoomId(), booking.getUserId());
+    }
+
     @Transactional(readOnly = true)
     public List<BookingResponse> getMyBookings(Long userId) {
         return bookingRepository.findByUserId(userId).stream()

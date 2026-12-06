@@ -7,6 +7,9 @@ import java.util.List;
 
 public interface RoomRepository extends JpaRepository<Room, Long> {
 
+    @Override
+    List<Room> findAll();
+
     List<Room> findAllByIsActiveTrue();
 
     List<Room> findByNameContainingIgnoreCaseAndIsActiveTrue(String name);

@@ -49,7 +49,7 @@ const AdminPage = () => {
     }
     try {
       const [roomsData, bookingsData] = await Promise.all([
-        roomService.getAllRooms(),
+        roomService.getAllRoomsForAdmin(),
         bookingService.getAllBookings(),
       ]);
       setRooms(roomsData);
@@ -93,7 +93,7 @@ const AdminPage = () => {
     if (!cancelTarget) {
       return;
     }
-    await bookingService.cancelBooking(cancelTarget.id);
+    await bookingService.cancelBookingByAdmin(cancelTarget.id);
     setCancelTarget(null);
     setSnackbar({ message: 'Бронирование отменено', severity: 'success' });
     await loadData(false);

@@ -37,6 +37,15 @@ public class RoomController {
         return ResponseEntity.ok(roomService.getAllRooms());
     }
 
+    @Operation(summary = "Все комнаты для администратора", description = "Возвращает все комнаты, включая неактивные")
+    @ApiResponse(responseCode = "200", description = "Список комнат получен")
+    @ApiResponse(responseCode = "403", description = "Недостаточно прав")
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/admin/all")
+    public ResponseEntity<List<RoomResponse>> getAllRoomsForAdmin() {
+        return ResponseEntity.ok(roomService.getAllRoomsForAdmin());
+    }
+
     @Operation(summary = "Комната по идентификатору", description = "Возвращает активную комнату по ID")
     @ApiResponse(responseCode = "200", description = "Комната найдена")
     @ApiResponse(responseCode = "404", description = "Комната не найдена")

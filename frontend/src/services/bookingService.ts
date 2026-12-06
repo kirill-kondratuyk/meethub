@@ -27,10 +27,15 @@ const cancelBooking = async (id: number): Promise<void> => {
   await api.delete(`/api/bookings/${id}/cancel`);
 };
 
+const cancelBookingByAdmin = async (id: number): Promise<void> => {
+  await api.delete(`/api/bookings/admin/${id}/cancel`);
+};
+
 export const bookingService = {
   createBooking,
   getMyBookings,
   getRoomBookings,
   getAllBookings,
   cancelBooking,
+  cancelBookingByAdmin,
 };

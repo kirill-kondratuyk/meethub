@@ -60,6 +60,17 @@ public class BookingController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Отмена бронирования администратором", description = "Отменяет любое бронирование без проверки владельца")
+    @ApiResponse(responseCode = "204", description = "Бронирование отменено")
+    @ApiResponse(responseCode = "403", description = "Недостаточно прав")
+    @ApiResponse(responseCode = "404", description = "Бронирование не найдено")
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/admin/{id}/cancel")
+    public ResponseEntity<Void> cancelBookingByAdmin(@PathVariable Long id) {
+        bookingService.cancelBookingByAdmin(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Бронирования комнаты", description = "Возвращает бронирования комнаты на указанную дату")
     @ApiResponse(responseCode = "200", description = "Список бронирований получен")
     @GetMapping("/room/{roomId}")
