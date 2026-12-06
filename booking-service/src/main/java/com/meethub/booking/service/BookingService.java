@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -78,6 +79,11 @@ public class BookingService {
         bookingRepository.save(booking);
 
         eventPublisher.publishBookingCancelledEvent(booking.getId(), booking.getRoomId(), booking.getUserId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<Long> getCurrentlyBusyRoomIds() {
+        return bookingRepository.findCurrentlyBusyRoomIds(LocalDateTime.now());
     }
 
     @Transactional(readOnly = true)

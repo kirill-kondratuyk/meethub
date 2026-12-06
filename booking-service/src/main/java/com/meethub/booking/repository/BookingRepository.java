@@ -20,6 +20,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByUserIdAndStatusNot(Long userId, BookingStatus status);
 
+    @Query("SELECT DISTINCT b.roomId FROM Booking b " +
+            "WHERE b.status <> com.meethub.booking.entity.BookingStatus.CANCELLED " +
+            "AND b.startTime <= :now AND b.endTime > :now")
+    List<Long> findCurrentlyBusyRoomIds(@Param("now") LocalDateTime now);
+
     List<Booking> findByRoomIdAndStartTimeBetween(Long roomId, LocalDateTime start, LocalDateTime end);
 
     List<Booking> findByUserId(Long userId);

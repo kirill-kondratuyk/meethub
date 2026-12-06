@@ -195,6 +195,7 @@ JWT содержит subject (email), claim `role` и claim `userId`. Токен
 | POST | /api/bookings | Аутентифицированный | Создание бронирования |
 | GET | /api/bookings/my | Аутентифицированный | Брони текущего пользователя |
 | GET | /api/bookings/room/{roomId}?date=YYYY-MM-DD | Аутентифицированный | Брони комнаты на дату |
+| GET | /api/bookings/current-busy | Аутентифицированный | ID комнат, занятых в текущий момент |
 | DELETE | /api/bookings/{id}/cancel | Владелец | Отмена своей брони |
 | GET | /api/bookings/admin/all | ADMIN | Все бронирования системы |
 | DELETE | /api/bookings/admin/{id}/cancel | ADMIN | Отмена любой брони |

@@ -1,9 +1,30 @@
-import { format } from 'date-fns';
+import { differenceInMinutes, format } from 'date-fns';
 
 const WORKING_DAY_START_HOUR = 9;
 
 export const formatDateTime = (value: string): string => {
   return format(new Date(value), 'dd.MM.yyyy HH:mm');
+};
+
+export const formatTime = (value: string): string => {
+  return format(new Date(value), 'HH:mm');
+};
+
+export const formatDate = (value: string): string => {
+  return format(new Date(value), 'dd.MM.yyyy');
+};
+
+export const formatDuration = (start: string, end: string): string => {
+  const minutes = differenceInMinutes(new Date(end), new Date(start));
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours > 0 && rest > 0) {
+    return `${hours} ч ${rest} мин`;
+  }
+  if (hours > 0) {
+    return `${hours} ч`;
+  }
+  return `${rest} мин`;
 };
 
 export const parseLocalTimeMinutes = (value: string): number => {

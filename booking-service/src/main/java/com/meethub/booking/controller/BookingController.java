@@ -43,6 +43,13 @@ public class BookingController {
                 .body(bookingService.createBooking(request, currentUserId()));
     }
 
+    @Operation(summary = "Занятые комнаты", description = "Возвращает ID комнат с активной бронью в текущий момент")
+    @ApiResponse(responseCode = "200", description = "Список ID получен")
+    @GetMapping("/current-busy")
+    public ResponseEntity<List<Long>> getCurrentlyBusyRoomIds() {
+        return ResponseEntity.ok(bookingService.getCurrentlyBusyRoomIds());
+    }
+
     @Operation(summary = "Мои бронирования", description = "Возвращает бронирования текущего пользователя")
     @ApiResponse(responseCode = "200", description = "Список бронирований получен")
     @GetMapping("/my")

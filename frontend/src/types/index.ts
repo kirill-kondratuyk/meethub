@@ -23,6 +23,13 @@ export interface Room {
   workingHoursStart: string;
   workingHoursEnd: string;
   isActive: boolean;
+  isBusy?: boolean;
+}
+
+export interface RoomFilters {
+  location?: string;
+  minCapacity?: number;
+  equipment?: string[];
 }
 
 export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED';

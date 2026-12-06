@@ -2,8 +2,10 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   Chip,
   CircularProgress,
+  IconButton,
   Paper,
   Snackbar,
   Tab,
@@ -14,9 +16,14 @@ import {
   TableHead,
   TableRow,
   Tabs,
+  TextField,
   Typography,
 } from '@mui/material';
-import { useCallback, useEffect, useState } from 'react';
+import AddIcon from '@mui/icons-material/Add';
+import CancelIcon from '@mui/icons-material/Cancel';
+import DeleteIcon from '@mui/icons-material/Delete';
+import EditIcon from '@mui/icons-material/Edit';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import ConfirmDialog from '../components/ConfirmDialog';
 import RoomFormDialog from '../components/RoomFormDialog';
 import { bookingService } from '../services/bookingService';
@@ -24,7 +31,7 @@ import { roomService } from '../services/roomService';
 import type { Booking, Room, RoomRequest } from '../types';
 import { formatDateTime } from '../utils/dateTime';
 import { getErrorMessage } from '../utils/error';
-import { BOOKING_STATUS_LABELS } from '../utils/labels';
+import { BOOKING_STATUS_LABELS, bookingStatusColor } from '../utils/labels';
 
 interface SnackbarState {
   message: string;
@@ -42,6 +49,8 @@ const AdminPage = () => {
   const [deleteTarget, setDeleteTarget] = useState<Room | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [snackbar, setSnackbar] = useState<SnackbarState | null>(null);
+  const [selectedRoomIds, setSelectedRoomIds] = useState<number[]>([]);
+  const [dateFilter, setDateFilter] = useState('');
 
   const loadData = useCallback(async (showLoading: boolean) => {
     if (showLoading) {
@@ -65,6 +74,35 @@ const AdminPage = () => {
   useEffect(() => {
     loadData(true);
   }, [loadData]);
+
+  const roomNames = useMemo(() => {
+    return rooms.reduce<Record<number, string>>((acc, room) => {
+      acc[room.id] = room.name;
+      return acc;
+    }, {});
+  }, [rooms]);
+
+  const filteredBookings = useMemo(() => {
+    if (!dateFilter) {
+      return bookings;
+    }
+    return bookings.filter((booking) => booking.startTime.slice(0, 10) === dateFilter);
+  }, [bookings, dateFilter]);
+
+  const allRoomsSelected = rooms.length > 0 && selectedRoomIds.length === rooms.length;
+  const someRoomsSelected = selectedRoomIds.length > 0 && !allRoomsSelected;
+
+  const toggleAllRooms = () => {
+    setSelectedRoomIds(allRoomsSelected ? [] : rooms.map((room) => room.id));
+  };
+
+  const toggleRoom = (roomId: number) => {
+    setSelectedRoomIds((previous) => (
+      previous.includes(roomId)
+        ? previous.filter((id) => id !== roomId)
+        : [...previous, roomId]
+    ));
+  };
 
   const handleRoomSubmit = async (request: RoomRequest) => {
     if (editingRoom) {
@@ -101,14 +139,38 @@ const AdminPage = () => {
 
   return (
     <Box>
-      <Typography variant="h5" component="h1" gutterBottom>
+      <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }} gutterBottom>
         Админ-панель
       </Typography>
 
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
-        <Tabs value={tab} onChange={(_, value) => setTab(value)}>
-          <Tab label="Комнаты" />
-          <Tab label="Все бронирования" />
+      <Box sx={{ mb: 3 }}>
+        <Tabs
+          value={tab}
+          onChange={(_, value) => setTab(value)}
+          sx={{
+            minHeight: 36,
+            gap: 1,
+            '& .MuiTabs-indicator': { display: 'none' },
+          }}
+        >
+          {['Комнаты', 'Все бронирования', 'Статистика'].map((label, index) => (
+            <Tab
+              key={label}
+              value={index}
+              label={label}
+              sx={{
+                minHeight: 36,
+                borderRadius: 999,
+                px: 2,
+                textTransform: 'none',
+                color: 'text.secondary',
+                '&.Mui-selected': {
+                  bgcolor: 'primary.main',
+                  color: 'common.white',
+                },
+              }}
+            />
+          ))}
         </Tabs>
       </Box>
 
@@ -125,6 +187,7 @@ const AdminPage = () => {
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
             <Button
               variant="contained"
+              startIcon={<AddIcon />}
               onClick={() => {
                 setEditingRoom(null);
                 setRoomDialogOpen(true);
@@ -141,23 +204,46 @@ const AdminPage = () => {
               <Table>
                 <TableHead>
                   <TableRow>
+                    <TableCell padding="checkbox">
+                      <Checkbox
+                        checked={allRoomsSelected}
+                        indeterminate={someRoomsSelected}
+                        onChange={toggleAllRooms}
+                      />
+                    </TableCell>
                     <TableCell>Название</TableCell>
-                    <TableCell>Вместимость</TableCell>
                     <TableCell>Локация</TableCell>
+                    <TableCell>Вместимость</TableCell>
                     <TableCell>Оборудование</TableCell>
                     <TableCell>Часы работы</TableCell>
                     <TableCell>Статус</TableCell>
-                    <TableCell>Действия</TableCell>
+                    <TableCell align="right">Действия</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {rooms.map((room) => (
                     <TableRow key={room.id} hover>
+                      <TableCell padding="checkbox">
+                        <Checkbox
+                          checked={selectedRoomIds.includes(room.id)}
+                          onChange={() => toggleRoom(room.id)}
+                        />
+                      </TableCell>
                       <TableCell>{room.name}</TableCell>
-                      <TableCell>{room.capacity}</TableCell>
                       <TableCell>{room.location}</TableCell>
+                      <TableCell>{room.capacity}</TableCell>
                       <TableCell>
-                        {room.equipment.length > 0 ? room.equipment.join(', ') : 'Не указано'}
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                          {room.equipment.length > 0 ? (
+                            room.equipment.map((item) => (
+                              <Chip key={item} label={item} size="small" variant="outlined" />
+                            ))
+                          ) : (
+                            <Typography variant="body2" color="text.secondary">
+                              Не указано
+                            </Typography>
+                          )}
+                        </Box>
                       </TableCell>
                       <TableCell>
                         {room.workingHoursStart.slice(0, 5)} - {room.workingHoursEnd.slice(0, 5)}
@@ -166,29 +252,27 @@ const AdminPage = () => {
                         <Chip
                           size="small"
                           variant="outlined"
-                          label={room.isActive ? 'Активна' : 'Неактивна'}
+                          label={room.isActive ? 'Активна' : 'Закрыта'}
                           color={room.isActive ? 'primary' : 'default'}
                         />
                       </TableCell>
-                      <TableCell>
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                          <Button
-                            size="small"
-                            onClick={() => {
-                              setEditingRoom(room);
-                              setRoomDialogOpen(true);
-                            }}
-                          >
-                            Редактировать
-                          </Button>
-                          <Button
-                            size="small"
-                            color="secondary"
-                            onClick={() => setDeleteTarget(room)}
-                          >
-                            Удалить
-                          </Button>
-                        </Box>
+                      <TableCell align="right">
+                        <IconButton
+                          aria-label="Редактировать комнату"
+                          onClick={() => {
+                            setEditingRoom(room);
+                            setRoomDialogOpen(true);
+                          }}
+                        >
+                          <EditIcon />
+                        </IconButton>
+                        <IconButton
+                          aria-label="Удалить комнату"
+                          color="secondary"
+                          onClick={() => setDeleteTarget(room)}
+                        >
+                          <DeleteIcon />
+                        </IconButton>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -201,7 +285,23 @@ const AdminPage = () => {
 
       {!isLoading && !error && tab === 1 && (
         <Box>
-          {bookings.length === 0 ? (
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center', mb: 2 }}>
+            <TextField
+              label="Дата"
+              type="date"
+              size="small"
+              value={dateFilter}
+              onChange={(event) => setDateFilter(event.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+            {dateFilter && (
+              <Button variant="outlined" onClick={() => setDateFilter('')}>
+                Сбросить
+              </Button>
+            )}
+          </Box>
+
+          {filteredBookings.length === 0 ? (
             <Typography color="text.secondary">Бронирования не найдены</Typography>
           ) : (
             <TableContainer component={Paper}>
@@ -210,21 +310,21 @@ const AdminPage = () => {
                   <TableRow>
                     <TableCell>ID</TableCell>
                     <TableCell>Название</TableCell>
-                    <TableCell>Room ID</TableCell>
-                    <TableCell>Пользователь ID</TableCell>
+                    <TableCell>Комната</TableCell>
+                    <TableCell>Пользователь</TableCell>
                     <TableCell>Начало</TableCell>
-                    <TableCell>Окончание</TableCell>
+                    <TableCell>Конец</TableCell>
                     <TableCell>Статус</TableCell>
                     <TableCell align="right">Действия</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {bookings.map((booking) => (
+                  {filteredBookings.map((booking) => (
                     <TableRow key={booking.id} hover>
                       <TableCell>{booking.id}</TableCell>
                       <TableCell>{booking.title}</TableCell>
-                      <TableCell>{booking.roomId}</TableCell>
-                      <TableCell>{booking.userId}</TableCell>
+                      <TableCell>{roomNames[booking.roomId] ?? `Комната #${booking.roomId}`}</TableCell>
+                      <TableCell>#{booking.userId}</TableCell>
                       <TableCell>{formatDateTime(booking.startTime)}</TableCell>
                       <TableCell>{formatDateTime(booking.endTime)}</TableCell>
                       <TableCell>
@@ -232,18 +332,18 @@ const AdminPage = () => {
                           size="small"
                           variant="outlined"
                           label={BOOKING_STATUS_LABELS[booking.status]}
-                          color={booking.status === 'CONFIRMED' ? 'primary' : 'default'}
+                          color={bookingStatusColor(booking.status)}
                         />
                       </TableCell>
                       <TableCell align="right">
                         {booking.status !== 'CANCELLED' && (
-                          <Button
-                            size="small"
+                          <IconButton
+                            aria-label="Отменить бронирование"
                             color="secondary"
                             onClick={() => setCancelTarget(booking)}
                           >
-                            Отменить
-                          </Button>
+                            <CancelIcon />
+                          </IconButton>
                         )}
                       </TableCell>
                     </TableRow>
@@ -253,6 +353,12 @@ const AdminPage = () => {
             </TableContainer>
           )}
         </Box>
+      )}
+
+      {!isLoading && !error && tab === 2 && (
+        <Paper sx={{ p: 4 }}>
+          <Typography variant="h6">Раздел в разработке</Typography>
+        </Paper>
       )}
 
       <RoomFormDialog
