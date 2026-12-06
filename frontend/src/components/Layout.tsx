@@ -1,12 +1,13 @@
 import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material';
 import { Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const Layout = () => {
   const navigate = useNavigate();
-  const isAuthenticated = Boolean(localStorage.getItem('auth_token'));
+  const { user, logout } = useAuth();
 
   const handleLogout = () => {
-    localStorage.removeItem('auth_token');
+    logout();
     navigate('/login');
   };
 
@@ -22,11 +23,19 @@ const Layout = () => {
           >
             MeetHub
           </Typography>
-          {isAuthenticated && (
+          {user && (
             <>
+              <Typography variant="body2" sx={{ mr: 2, display: { xs: 'none', sm: 'block' } }}>
+                {user.username}
+              </Typography>
               <Button color="inherit" onClick={() => navigate('/my-bookings')}>
                 Мои бронирования
               </Button>
+              {user.role === 'ADMIN' && (
+                <Button color="inherit" onClick={() => navigate('/admin')}>
+                  Админ-панель
+                </Button>
+              )}
               <Button color="inherit" onClick={handleLogout}>
                 Выйти
               </Button>
