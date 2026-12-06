@@ -35,6 +35,7 @@ import { bookingService } from '../services/bookingService';
 import { roomService } from '../services/roomService';
 import type { Room, RoomFilters } from '../types';
 import { getErrorMessage } from '../utils/error';
+import { PRIMARY_GRADIENT } from '../theme';
 
 const RoomsPage = () => {
   const navigate = useNavigate();
@@ -121,6 +122,7 @@ const RoomsPage = () => {
       return {
         label: 'Занято сейчас',
         color: 'warning' as const,
+        background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
         icon: <EventBusyIcon fontSize="small" />,
       };
     }
@@ -128,12 +130,14 @@ const RoomsPage = () => {
       return {
         label: 'Есть брони сегодня',
         color: 'primary' as const,
+        background: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)',
         icon: <ScheduleIcon fontSize="small" />,
       };
     }
     return {
       label: 'Свободно',
       color: 'success' as const,
+      background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
       icon: <CheckCircleIcon fontSize="small" />,
     };
   };
@@ -261,8 +265,10 @@ const RoomsPage = () => {
                     className="mh-slide-in-up"
                     sx={{
                       animationDelay: `${index * 0.05}s`,
-                      backgroundColor: index % 2 === 0 ? 'background.paper' : '#f3f4f6',
-                      '&:hover': { backgroundColor: '#e5e7eb' },
+                      backgroundColor: index % 2 === 0
+                        ? 'rgba(255, 255, 255, 0.8)'
+                        : 'rgba(249, 250, 251, 0.5)',
+                      '&:hover': { backgroundColor: 'rgba(229, 231, 235, 0.7)' },
                     }}
                   >
                     <TableCell>
@@ -319,6 +325,8 @@ const RoomsPage = () => {
                         icon={status.icon}
                         sx={{
                           color: '#ffffff',
+                          background: status.background,
+                          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.12)',
                           '& .MuiChip-icon': { color: '#ffffff' },
                         }}
                       />
@@ -328,7 +336,14 @@ const RoomsPage = () => {
                         variant="contained"
                         size="small"
                         onClick={() => navigate(`/rooms/${room.id}`)}
-                        sx={{ '&:hover': { transform: 'scale(1.05)' } }}
+                        sx={{
+                          background: PRIMARY_GRADIENT,
+                          boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+                          '&:hover': {
+                            transform: 'scale(1.05)',
+                            boxShadow: '0 6px 18px rgba(5, 150, 105, 0.35)',
+                          },
+                        }}
                       >
                         Забронировать
                       </Button>

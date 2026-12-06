@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
@@ -50,6 +51,7 @@ public class BookingService {
         booking.setStatus(BookingStatus.CONFIRMED);
         booking.setUserId(userId);
         booking.setRoomId(request.roomId());
+        booking.setNotes(request.notes());
         Booking saved = bookingRepository.save(booking);
 
         eventPublisher.publishBookingCreatedEvent(saved);
@@ -91,6 +93,44 @@ public class BookingService {
     @Transactional(readOnly = true)
     public List<Long> getRoomIdsBookedToday() {
         return bookingRepository.findRoomIdsBookedOnDate(LocalDate.now());
+    }
+
+    @Transactional(readOnly = true)
+    public String generateIcs(Long bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new BookingNotFoundException("Booking not found with id: " + bookingId));
+
+        String roomName = roomServiceClient.getRoomName(booking.getRoomId())
+                .orElse("Комната " + booking.getRoomId());
+        String description = booking.getNotes() == null || booking.getNotes().isBlank()
+                ? "Забронировано в MeetHub"
+                : booking.getNotes();
+        String status = booking.getStatus() == BookingStatus.CANCELLED ? "CANCELLED" : "CONFIRMED";
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss");
+
+        return "BEGIN:VCALENDAR\r\n"
+                + "VERSION:2.0\r\n"
+                + "PRODID:-//MeetHub//Booking//RU\r\n"
+                + "BEGIN:VEVENT\r\n"
+                + "UID:booking-" + booking.getId() + "@meethub.local\r\n"
+                + "DTSTART:" + booking.getStartTime().format(formatter) + "\r\n"
+                + "DTEND:" + booking.getEndTime().format(formatter) + "\r\n"
+                + "SUMMARY:" + escapeIcs(booking.getTitle()) + "\r\n"
+                + "LOCATION:" + escapeIcs(roomName) + "\r\n"
+                + "DESCRIPTION:" + escapeIcs(description) + "\r\n"
+                + "STATUS:" + status + "\r\n"
+                + "END:VEVENT\r\n"
+                + "END:VCALENDAR\r\n";
+    }
+
+    private String escapeIcs(String value) {
+        return value
+                .replace("\\", "\\\\")
+                .replace(";", "\\;")
+                .replace(",", "\\,")
+                .replace("\r", "")
+                .replace("\n", "\\n");
     }
 
     @Transactional(readOnly = true)
@@ -142,6 +182,7 @@ public class BookingService {
                 booking.getStatus(),
                 booking.getUserId(),
                 booking.getRoomId(),
+                booking.getNotes(),
                 booking.getCreatedAt()
         );
     }

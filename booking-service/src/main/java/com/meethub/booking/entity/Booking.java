@@ -48,6 +48,9 @@ public class Booking {
     @Column(nullable = false)
     private Long roomId;
 
+    @Column(length = 500)
+    private String notes;
+
     @CreationTimestamp
     private LocalDateTime createdAt;
 }

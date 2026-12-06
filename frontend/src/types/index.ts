@@ -42,6 +42,7 @@ export interface Booking {
   status: BookingStatus;
   userId: number;
   roomId: number;
+  notes?: string;
   createdAt: string;
 }
 
@@ -59,4 +60,5 @@ export interface BookingRequest {
   startTime: string;
   endTime: string;
   roomId: number;
+  notes?: string;
 }

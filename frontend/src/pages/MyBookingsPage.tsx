@@ -10,6 +10,7 @@ import {
   Typography,
 } from '@mui/material';
 import CancelIcon from '@mui/icons-material/Cancel';
+import DownloadIcon from '@mui/icons-material/Download';
 import EventBusyIcon from '@mui/icons-material/EventBusy';
 import EventIcon from '@mui/icons-material/Event';
 import { format, isToday, isTomorrow } from 'date-fns';
@@ -20,8 +21,10 @@ import { bookingService } from '../services/bookingService';
 import { roomService } from '../services/roomService';
 import type { Booking } from '../types';
 import { formatDuration } from '../utils/dateTime';
+import { downloadBlob } from '../utils/download';
 import { getErrorMessage } from '../utils/error';
 import { BOOKING_STATUS_LABELS, bookingStatusColor } from '../utils/labels';
+import { PRIMARY_GRADIENT } from '../theme';
 
 interface SnackbarState {
   message: string;
@@ -103,6 +106,15 @@ const MyBookingsPage = () => {
     await fetchBookings(false);
   };
 
+  const handleExport = async (booking: Booking) => {
+    try {
+      const blob = await bookingService.exportBookingIcs(booking.id);
+      downloadBlob(blob, `booking-${booking.id}.ics`);
+    } catch {
+      setSnackbar({ message: 'Не удалось скачать .ics', severity: 'error' });
+    }
+  };
+
   return (
     <Box>
       <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }} gutterBottom>
@@ -141,7 +153,17 @@ const MyBookingsPage = () => {
           delay={groupIndex * 0.1}
         >
           <Paper sx={{ p: 2, mb: 2 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+            <Typography
+              variant="subtitle1"
+              sx={{
+                fontWeight: 700,
+                background: PRIMARY_GRADIENT,
+                backgroundClip: 'text',
+                WebkitBackgroundClip: 'text',
+                color: 'transparent',
+                WebkitTextFillColor: 'transparent',
+              }}
+            >
               {group.title}
             </Typography>
             <Stack spacing={2} sx={{ mt: 2 }}>
@@ -158,11 +180,13 @@ const MyBookingsPage = () => {
                       gap: 2,
                       p: 2,
                       borderRadius: 2,
-                      border: '1px solid',
-                      borderColor: 'divider',
+                      background: 'rgba(255, 255, 255, 0.7)',
+                      backdropFilter: 'blur(10px)',
+                      border: '1px solid rgba(255, 255, 255, 0.4)',
+                      boxShadow: '0 4px 16px rgba(0, 0, 0, 0.06)',
                       '&:hover': {
                         transform: 'scale(1.02)',
-                        boxShadow: '0 8px 16px -4px rgba(0, 0, 0, 0.2)',
+                        boxShadow: '0 8px 24px -4px rgba(0, 0, 0, 0.2)',
                       },
                     }}
                   >
@@ -184,6 +208,11 @@ const MyBookingsPage = () => {
                       <Typography variant="body2" color="text.secondary">
                         {roomNames[booking.roomId] ?? `Комната #${booking.roomId}`}
                       </Typography>
+                      {booking.notes && (
+                        <Typography variant="body2" color="text.secondary">
+                          {booking.notes}
+                        </Typography>
+                      )}
                     </Box>
                     <Chip
                       size="small"
@@ -191,6 +220,21 @@ const MyBookingsPage = () => {
                       label={BOOKING_STATUS_LABELS[booking.status]}
                       color={bookingStatusColor(booking.status)}
                     />
+                    <IconButton
+                      aria-label="Скачать .ics"
+                      sx={{
+                        background: PRIMARY_GRADIENT,
+                        color: 'common.white',
+                        boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+                        '&:hover': {
+                          transform: 'scale(1.1)',
+                          boxShadow: '0 6px 18px rgba(5, 150, 105, 0.35)',
+                        },
+                      }}
+                      onClick={() => handleExport(booking)}
+                    >
+                      <DownloadIcon fontSize="small" />
+                    </IconButton>
                     {booking.status !== 'CANCELLED' && (
                       <IconButton
                         aria-label="Отменить бронирование"

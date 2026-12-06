@@ -9,7 +9,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -55,6 +58,22 @@ public class BookingController {
     @GetMapping("/today-busy-room-ids")
     public ResponseEntity<List<Long>> getRoomIdsBookedToday() {
         return ResponseEntity.ok(bookingService.getRoomIdsBookedToday());
+    }
+
+    @Operation(summary = "Экспорт бронирования в .ics", description = "Возвращает файл iCalendar для добавления встречи в календарь")
+    @ApiResponse(responseCode = "200", description = "Файл сформирован")
+    @ApiResponse(responseCode = "404", description = "Бронирование не найдено")
+    @GetMapping(value = "/{id}/export-ics", produces = "text/calendar")
+    public ResponseEntity<String> exportIcs(@PathVariable Long id) {
+        String content = bookingService.generateIcs(id);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(new MediaType("text", "calendar", java.nio.charset.StandardCharsets.UTF_8));
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename("booking-" + id + ".ics")
+                .build());
+
+        return new ResponseEntity<>(content, headers, HttpStatus.OK);
     }
 
     @Operation(summary = "Мои бронирования", description = "Возвращает бронирования текущего пользователя")

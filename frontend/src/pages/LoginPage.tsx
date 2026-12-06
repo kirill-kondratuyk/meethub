@@ -5,6 +5,7 @@ import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import AnimatedBox from '../components/AnimatedBox';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../utils/error';
+import { PRIMARY_GRADIENT } from '../theme';
 
 const LoginPage = () => {
   const { login } = useAuth();
@@ -32,9 +33,45 @@ const LoginPage = () => {
   };
 
   return (
-    <Container maxWidth="sm" sx={{ py: 6 }}>
-      <AnimatedBox animation="slideInUp">
-        <Paper sx={{ p: 4 }}>
+    <Container maxWidth="sm" sx={{ py: 6, position: 'relative' }}>
+      <Box
+        sx={{
+          position: 'absolute',
+          width: 320,
+          height: 320,
+          borderRadius: '50%',
+          background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)',
+          filter: 'blur(80px)',
+          opacity: 0.3,
+          top: -40,
+          left: '-10%',
+          pointerEvents: 'none',
+        }}
+      />
+      <Box
+        sx={{
+          position: 'absolute',
+          width: 260,
+          height: 260,
+          borderRadius: '50%',
+          background: 'linear-gradient(135deg, #34d399 0%, #059669 100%)',
+          filter: 'blur(70px)',
+          opacity: 0.25,
+          bottom: -60,
+          right: '-5%',
+          pointerEvents: 'none',
+        }}
+      />
+      <AnimatedBox animation="slideInUp" sx={{ position: 'relative', zIndex: 1 }}>
+        <Paper
+          sx={{
+            p: 4,
+            background: 'rgba(255, 255, 255, 0.75)',
+            backdropFilter: 'blur(20px)',
+            border: '1px solid rgba(255, 255, 255, 0.5)',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.12)',
+          }}
+        >
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 3 }}>
             <img src="/logo.svg" alt="MeetHub" style={{ width: 64, height: 64 }} />
             <Typography variant="h4" sx={{ fontWeight: 700, color: 'primary.main', mt: 1 }}>
@@ -85,7 +122,15 @@ const LoginPage = () => {
               color="primary"
               fullWidth
               disabled={submitting}
-              sx={{ mt: 2, '&:hover': { transform: 'scale(1.05)' } }}
+              sx={{
+                mt: 2,
+                background: PRIMARY_GRADIENT,
+                boxShadow: '0 6px 18px rgba(5, 150, 105, 0.3)',
+                '&:hover': {
+                  transform: 'scale(1.05)',
+                  boxShadow: '0 8px 24px rgba(5, 150, 105, 0.4)',
+                },
+              }}
             >
               Войти
             </Button>

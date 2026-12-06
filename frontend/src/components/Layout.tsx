@@ -16,7 +16,7 @@ import { useAuth } from '../context/AuthContext';
 const appBarButtonSx = {
   color: 'inherit',
   '&:hover': {
-    backgroundColor: 'primary.light',
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
     transform: 'scale(1.05)',
   },
 };
@@ -37,7 +37,12 @@ const Layout = () => {
       <AppBar
         position="static"
         elevation={0}
-        sx={{ minHeight: 64, animation: 'mh-fade-in 0.3s ease-out both' }}
+        sx={{
+          minHeight: 64,
+          background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+          boxShadow: '0 4px 20px rgba(5, 150, 105, 0.3)',
+          animation: 'mh-fade-in 0.3s ease-out both',
+        }}
       >
         <Toolbar
           sx={{

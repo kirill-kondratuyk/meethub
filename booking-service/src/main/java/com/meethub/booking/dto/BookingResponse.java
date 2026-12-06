@@ -12,6 +12,7 @@ public record BookingResponse(
         BookingStatus status,
         Long userId,
         Long roomId,
+        String notes,
         LocalDateTime createdAt
 ) {
 }

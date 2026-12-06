@@ -1,5 +1,34 @@
 import { createTheme } from '@mui/material/styles';
 
+export const PRIMARY_GRADIENT = 'linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%)';
+export const SECONDARY_GRADIENT = 'linear-gradient(135deg, #64748b 0%, #94a3b8 100%)';
+
+export interface GlassStyle {
+  background: string;
+  backdropFilter: string;
+  border: string;
+}
+
+export const GLASS_STYLE: GlassStyle = {
+  background: 'rgba(255, 255, 255, 0.7)',
+  backdropFilter: 'blur(10px)',
+  border: '1px solid rgba(255, 255, 255, 0.3)',
+};
+
+declare module '@mui/material/styles' {
+  interface Palette {
+    primaryGradient: string;
+    secondaryGradient: string;
+    glass: GlassStyle;
+  }
+
+  interface PaletteOptions {
+    primaryGradient?: string;
+    secondaryGradient?: string;
+    glass?: GlassStyle;
+  }
+}
+
 const theme = createTheme({
   palette: {
     primary: {
@@ -30,6 +59,9 @@ const theme = createTheme({
     info: {
       main: '#3b82f6',
     },
+    primaryGradient: PRIMARY_GRADIENT,
+    secondaryGradient: SECONDARY_GRADIENT,
+    glass: GLASS_STYLE,
   },
   shape: {
     borderRadius: 12,

@@ -14,6 +14,7 @@ import {
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import DownloadIcon from '@mui/icons-material/Download';
 import EventIcon from '@mui/icons-material/Event';
 import EventNoteIcon from '@mui/icons-material/EventNote';
 import InfoIcon from '@mui/icons-material/Info';
@@ -34,7 +35,9 @@ import {
   formatTime,
   parseLocalTimeMinutes,
 } from '../utils/dateTime';
+import { downloadBlob } from '../utils/download';
 import { getErrorMessage } from '../utils/error';
+import { PRIMARY_GRADIENT } from '../theme';
 
 const SLOT_STEP_MINUTES = 30;
 const SLOT_START_MINUTES = 9 * 60;
@@ -62,7 +65,7 @@ const RoomBookingPage = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [slotStart, setSlotStart] = useState(new Date());
   const [slotEnd, setSlotEnd] = useState(new Date());
-  const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [snackbar, setSnackbar] = useState<{ message: string; severity: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
     if (!Number.isFinite(roomId)) {
@@ -144,8 +147,17 @@ const RoomBookingPage = () => {
   const handleCreateBooking = async (request: BookingRequest) => {
     await bookingService.createBooking(request);
     setDialogOpen(false);
-    setSnackbarOpen(true);
+    setSnackbar({ message: 'Бронирование успешно создано', severity: 'success' });
     refreshBookings();
+  };
+
+  const handleExportIcs = async (booking: Booking) => {
+    try {
+      const blob = await bookingService.exportBookingIcs(booking.id);
+      downloadBlob(blob, `booking-${booking.id}.ics`);
+    } catch {
+      setSnackbar({ message: 'Не удалось скачать .ics', severity: 'error' });
+    }
   };
 
   const openBookingDialog = (start: Date, durationMinutes: number) => {
@@ -256,7 +268,10 @@ const RoomBookingPage = () => {
                 sx={{
                   p: 3,
                   minHeight: 400,
-                  background: 'linear-gradient(135deg, #ecfdf5 0%, #f9fafb 100%)',
+                  background: 'linear-gradient(135deg, rgba(5, 150, 105, 0.08) 0%, rgba(16, 185, 129, 0.15) 100%)',
+                  backdropFilter: 'blur(10px)',
+                  border: '1px solid rgba(5, 150, 105, 0.2)',
+                  boxShadow: '0 8px 32px rgba(5, 150, 105, 0.1)',
                 }}
               >
               <Typography variant="h4" sx={{ fontWeight: 700 }} gutterBottom>
@@ -315,45 +330,73 @@ const RoomBookingPage = () => {
                 </Typography>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                   <Button
-                    variant="outlined"
+                    variant="contained"
                     size="small"
                     startIcon={<AddIcon />}
                     onClick={() => openBookingDialog(getQuickStart(), 30)}
-                    sx={{ '&:hover': { transform: 'scale(1.05)' } }}
+                    sx={{
+                      background: PRIMARY_GRADIENT,
+                      boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+                      '&:hover': {
+                        transform: 'scale(1.05)',
+                        boxShadow: '0 6px 18px rgba(5, 150, 105, 0.35)',
+                      },
+                    }}
                   >
                     30 мин
                   </Button>
                   <Button
-                    variant="outlined"
+                    variant="contained"
                     size="small"
                     startIcon={<AddIcon />}
                     onClick={() => openBookingDialog(getQuickStart(), 60)}
-                    sx={{ '&:hover': { transform: 'scale(1.05)' } }}
+                    sx={{
+                      background: PRIMARY_GRADIENT,
+                      boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+                      '&:hover': {
+                        transform: 'scale(1.05)',
+                        boxShadow: '0 6px 18px rgba(5, 150, 105, 0.35)',
+                      },
+                    }}
                   >
                     1 час
                   </Button>
                   <Button
-                    variant="outlined"
+                    variant="contained"
                     size="small"
                     startIcon={<AddIcon />}
                     onClick={() => openBookingDialog(getQuickStart(), 90)}
-                    sx={{ '&:hover': { transform: 'scale(1.05)' } }}
+                    sx={{
+                      background: PRIMARY_GRADIENT,
+                      boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+                      '&:hover': {
+                        transform: 'scale(1.05)',
+                        boxShadow: '0 6px 18px rgba(5, 150, 105, 0.35)',
+                      },
+                    }}
                   >
                     1.5 часа
                   </Button>
                   <Button
-                    variant="outlined"
+                    variant="contained"
                     size="small"
                     startIcon={<AddIcon />}
                     onClick={() => openBookingDialog(getQuickStart(), 120)}
-                    sx={{ '&:hover': { transform: 'scale(1.05)' } }}
+                    sx={{
+                      background: PRIMARY_GRADIENT,
+                      boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+                      '&:hover': {
+                        transform: 'scale(1.05)',
+                        boxShadow: '0 6px 18px rgba(5, 150, 105, 0.35)',
+                      },
+                    }}
                   >
                     2 часа
                   </Button>
                 </Box>
               </Box>
 
-              <Box sx={{ mt: 3 }}>
+              <AnimatedBox glass sx={{ mt: 3, p: 2, borderRadius: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <EventNoteIcon color="primary" fontSize="small" />
                   <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
@@ -371,7 +414,7 @@ const RoomBookingPage = () => {
                         <Avatar sx={{ width: 32, height: 32, bgcolor: 'secondary.main' }}>
                           <PersonIcon fontSize="small" />
                         </Avatar>
-                        <Box>
+                        <Box sx={{ flexGrow: 1 }}>
                           <Typography variant="body2" sx={{ fontWeight: 600 }}>
                             {booking.title}
                           </Typography>
@@ -379,11 +422,19 @@ const RoomBookingPage = () => {
                             {userNames[booking.userId] ?? 'Пользователь'} · {formatLocalTime(booking.startTime)} – {formatLocalTime(booking.endTime)}
                           </Typography>
                         </Box>
+                        <IconButton
+                          size="small"
+                          color="primary"
+                          aria-label={`Скачать .ics для ${booking.title}`}
+                          onClick={() => handleExportIcs(booking)}
+                        >
+                          <DownloadIcon fontSize="small" />
+                        </IconButton>
                       </Box>
                     ))}
                   </Stack>
                 )}
-              </Box>
+              </AnimatedBox>
               </Paper>
             </AnimatedBox>
           )}
@@ -453,12 +504,14 @@ const RoomBookingPage = () => {
                         sx={{
                           height: 50,
                           borderRadius: 1,
-                          bgcolor: 'primary.main',
+                          background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
                           color: 'common.white',
                           px: 2,
                           display: 'flex',
                           flexDirection: 'column',
                           justifyContent: 'center',
+                          overflow: 'hidden',
+                          boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
                           '&:hover': {
                             transform: 'scale(1.02)',
                             boxShadow: '0 8px 16px -4px rgba(0, 0, 0, 0.25)',
@@ -468,6 +521,11 @@ const RoomBookingPage = () => {
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>
                           {busyBooking.title}
                         </Typography>
+                        {busyBooking.notes && busyBooking.notes.length <= 30 && (
+                          <Typography variant="caption" sx={{ opacity: 0.85 }}>
+                            {busyBooking.notes}
+                          </Typography>
+                        )}
                         <Typography variant="caption">
                           {userNames[busyBooking.userId] ?? 'Пользователь'} · {timeLabel}
                         </Typography>
@@ -483,7 +541,8 @@ const RoomBookingPage = () => {
                       sx={{
                         height: 50,
                         borderRadius: 1,
-                        bgcolor: '#f3f4f6',
+                        backgroundColor: 'rgba(249, 250, 251, 0.6)',
+                        border: '1px solid rgba(5, 150, 105, 0.12)',
                         px: 2,
                         display: 'flex',
                         alignItems: 'center',
@@ -537,13 +596,17 @@ const RoomBookingPage = () => {
       )}
 
       <Snackbar
-        open={snackbarOpen}
+        open={Boolean(snackbar)}
         autoHideDuration={4000}
-        onClose={() => setSnackbarOpen(false)}
+        onClose={() => setSnackbar(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
-        <Alert severity="success" variant="filled" onClose={() => setSnackbarOpen(false)}>
-          Бронирование успешно создано
+        <Alert
+          severity={snackbar?.severity ?? 'success'}
+          variant="filled"
+          onClose={() => setSnackbar(null)}
+        >
+          {snackbar?.message ?? ''}
         </Alert>
       </Snackbar>
     </Box>

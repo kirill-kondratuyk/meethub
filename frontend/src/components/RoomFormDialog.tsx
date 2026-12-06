@@ -107,7 +107,16 @@ const RoomFormDialog = ({ open, room, onClose, onSubmit }: RoomFormDialogProps) 
       onClose={onClose}
       fullWidth
       maxWidth="md"
-      sx={{ '& .MuiDialog-paper': { animation: 'mh-scale-in 0.3s ease-out both' } }}
+      slotProps={{
+        paper: {
+          sx: {
+            background: 'rgba(255, 255, 255, 0.95)',
+            backdropFilter: 'blur(20px)',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)',
+            animation: 'mh-scale-in 0.3s ease-out both',
+          },
+        },
+      }}
     >
       <DialogTitle>{room ? 'Редактирование комнаты' : 'Новая комната'}</DialogTitle>
       <DialogContent>

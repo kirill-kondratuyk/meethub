@@ -33,6 +33,7 @@ import type { Booking, Room, RoomRequest } from '../types';
 import { formatDateTime } from '../utils/dateTime';
 import { getErrorMessage } from '../utils/error';
 import { BOOKING_STATUS_LABELS, bookingStatusColor } from '../utils/labels';
+import { PRIMARY_GRADIENT } from '../theme';
 
 interface SnackbarState {
   message: string;
@@ -172,8 +173,9 @@ const AdminPage = () => {
                 textTransform: 'none',
                 color: 'text.secondary',
                 '&.Mui-selected': {
-                  bgcolor: 'primary.main',
+                  background: PRIMARY_GRADIENT,
                   color: 'common.white',
+                  boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
                 },
               }}
             />
@@ -203,7 +205,14 @@ const AdminPage = () => {
             <Button
               variant="contained"
               startIcon={<AddCircleIcon />}
-              sx={{ '&:hover': { transform: 'scale(1.05)' } }}
+              sx={{
+                background: PRIMARY_GRADIENT,
+                boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+                '&:hover': {
+                  transform: 'scale(1.05)',
+                  boxShadow: '0 6px 18px rgba(5, 150, 105, 0.35)',
+                },
+              }}
               onClick={() => {
                 setEditingRoom(null);
                 setRoomDialogOpen(true);
@@ -242,7 +251,13 @@ const AdminPage = () => {
                       key={room.id}
                       hover
                       className="mh-slide-in-up"
-                      sx={{ animationDelay: `${index * 0.03}s` }}
+                      sx={{
+                        animationDelay: `${index * 0.03}s`,
+                        backgroundColor: index % 2 === 0
+                          ? 'rgba(255, 255, 255, 0.85)'
+                          : 'rgba(249, 250, 251, 0.55)',
+                        '&:hover': { backgroundColor: 'rgba(229, 231, 235, 0.8)' },
+                      }}
                     >
                       <TableCell padding="checkbox">
                         <Checkbox
@@ -348,7 +363,13 @@ const AdminPage = () => {
                       key={booking.id}
                       hover
                       className="mh-slide-in-up"
-                      sx={{ animationDelay: `${index * 0.03}s` }}
+                      sx={{
+                        animationDelay: `${index * 0.03}s`,
+                        backgroundColor: index % 2 === 0
+                          ? 'rgba(255, 255, 255, 0.85)'
+                          : 'rgba(249, 250, 251, 0.55)',
+                        '&:hover': { backgroundColor: 'rgba(229, 231, 235, 0.8)' },
+                      }}
                     >
                       <TableCell>{booking.id}</TableCell>
                       <TableCell>{booking.title}</TableCell>

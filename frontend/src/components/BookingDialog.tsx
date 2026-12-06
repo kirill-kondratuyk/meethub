@@ -12,6 +12,7 @@ import {
   MenuItem,
   Select,
   TextField,
+  Typography,
 } from '@mui/material';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import EditIcon from '@mui/icons-material/Edit';
@@ -22,6 +23,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import AnimatedBox from './AnimatedBox';
 import type { BookingRequest } from '../types';
+import { PRIMARY_GRADIENT } from '../theme';
 import { getErrorMessage } from '../utils/error';
 
 const DURATION_OPTIONS = [30, 60, 90, 120];
@@ -74,6 +76,7 @@ const BookingDialog = ({
   const [title, setTitle] = useState('');
   const [startTime, setStartTime] = useState('09:00');
   const [duration, setDuration] = useState(60);
+  const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -83,6 +86,7 @@ const BookingDialog = ({
       setTitle('');
       setStartTime(start);
       setDuration(closestDuration(differenceInMinutes(initialEndTime, initialStartTime)));
+      setNotes('');
       setError(null);
       setSubmitting(false);
     }
@@ -122,6 +126,7 @@ const BookingDialog = ({
       startTime: `${datePart}T${startTime}:00`,
       endTime: `${datePart}T${endTime}:00`,
       roomId,
+      notes: notes.trim() ? notes.trim() : undefined,
     };
 
     setSubmitting(true);
@@ -144,12 +149,33 @@ const BookingDialog = ({
       onClose={onClose}
       fullWidth
       maxWidth="sm"
-      sx={{ '& .MuiDialog-paper': { animation: 'mh-scale-in 0.3s ease-out both' } }}
+      slotProps={{
+        paper: {
+          sx: {
+            background: 'rgba(255, 255, 255, 0.95)',
+            backdropFilter: 'blur(20px)',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)',
+            animation: 'mh-scale-in 0.3s ease-out both',
+          },
+        },
+      }}
     >
       <DialogTitle>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <EventIcon color="primary" />
-          Новое бронирование
+          <Typography
+            variant="h6"
+            sx={{
+              fontWeight: 700,
+              background: PRIMARY_GRADIENT,
+              backgroundClip: 'text',
+              WebkitBackgroundClip: 'text',
+              color: 'transparent',
+              WebkitTextFillColor: 'transparent',
+            }}
+          >
+            Новое бронирование
+          </Typography>
         </Box>
       </DialogTitle>
       <DialogContent>
@@ -218,6 +244,19 @@ const BookingDialog = ({
           </AnimatedBox>
           <AnimatedBox animation="fadeIn" delay={0.3}>
             <TextField
+              label="Заметки"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value.slice(0, 500))}
+              multiline
+              rows={3}
+              slotProps={{ htmlInput: { maxLength: 500 } }}
+              helperText={`${notes.length}/500`}
+              fullWidth
+              margin="normal"
+            />
+          </AnimatedBox>
+          <AnimatedBox animation="fadeIn" delay={0.4}>
+            <TextField
               label="Время окончания"
               type="time"
               value={endTime}
@@ -238,7 +277,14 @@ const BookingDialog = ({
           form="booking-form"
           variant="contained"
           disabled={submitting}
-          sx={{ '&:hover': { transform: 'scale(1.05)' } }}
+          sx={{
+            background: PRIMARY_GRADIENT,
+            boxShadow: '0 6px 18px rgba(5, 150, 105, 0.3)',
+            '&:hover': {
+              transform: 'scale(1.05)',
+              boxShadow: '0 8px 24px rgba(5, 150, 105, 0.4)',
+            },
+          }}
         >
           Забронировать
         </Button>

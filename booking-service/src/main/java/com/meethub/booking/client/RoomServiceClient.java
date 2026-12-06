@@ -21,21 +21,31 @@ public class RoomServiceClient {
     }
 
     public Optional<RoomSchedule> getSchedule(Long roomId) {
+        return fetchRoom(roomId)
+                .filter(room -> room.workingHoursStart() != null && room.workingHoursEnd() != null)
+                .map(room -> new RoomSchedule(
+                        LocalTime.parse(room.workingHoursStart()),
+                        LocalTime.parse(room.workingHoursEnd())));
+    }
+
+    public Optional<String> getRoomName(Long roomId) {
+        return fetchRoom(roomId).map(RoomInfo::name);
+    }
+
+    private Optional<RoomInfo> fetchRoom(Long roomId) {
         try {
             RoomInfo room = restClient.get()
                     .uri(roomServiceUrl + "/api/rooms/" + roomId)
                     .retrieve()
                     .body(RoomInfo.class);
 
-            if (room == null || room.workingHoursStart() == null || room.workingHoursEnd() == null) {
+            if (room == null) {
                 return Optional.empty();
             }
 
-            return Optional.of(new RoomSchedule(
-                    LocalTime.parse(room.workingHoursStart()),
-                    LocalTime.parse(room.workingHoursEnd())));
+            return Optional.of(room);
         } catch (Exception ex) {
-            log.warn("Не удалось получить режим работы комнаты {}: {}", roomId, ex.getMessage());
+            log.warn("Не удалось получить данные комнаты {}: {}", roomId, ex.getMessage());
             return Optional.empty();
         }
     }
@@ -43,6 +53,6 @@ public class RoomServiceClient {
     public record RoomSchedule(LocalTime start, LocalTime end) {
     }
 
-    private record RoomInfo(Long id, String workingHoursStart, String workingHoursEnd) {
+    private record RoomInfo(Long id, String name, String workingHoursStart, String workingHoursEnd) {
     }
 }
