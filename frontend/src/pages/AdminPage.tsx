@@ -152,13 +152,9 @@ const AdminPage = () => {
           value={tab}
           onChange={(_, value) => setTab(value)}
           sx={{
-            minHeight: 36,
-            gap: 1,
-            '& .MuiTabs-indicator': {
-              height: 3,
-              borderRadius: 3,
-              backgroundColor: 'primary.main',
-            },
+            minHeight: 44,
+            '& .MuiTabs-indicator': { display: 'none' },
+            '& .MuiTabs-flexContainer': { gap: 1 },
           }}
         >
           {['Комнаты', 'Все бронирования', 'Статистика'].map((label, index) => (
@@ -167,15 +163,25 @@ const AdminPage = () => {
               value={index}
               label={label}
               sx={{
-                minHeight: 36,
-                borderRadius: 999,
-                px: 2,
+                minHeight: 40,
+                borderRadius: '8px',
+                px: '20px',
+                py: '8px',
                 textTransform: 'none',
-                color: 'text.secondary',
+                fontWeight: 500,
+                color: '#64748b',
+                transition: 'all 0.3s ease',
+                '&:not(.Mui-selected):hover': {
+                  color: '#059669',
+                  backgroundColor: 'rgba(5, 150, 105, 0.05)',
+                },
                 '&.Mui-selected': {
-                  background: PRIMARY_GRADIENT,
-                  color: 'common.white',
-                  boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)',
+                  background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
+                  color: '#ffffff',
+                  boxShadow: '0 2px 8px rgba(5, 150, 105, 0.25)',
+                },
+                '&.Mui-selected:hover': {
+                  color: '#ffffff',
                 },
               }}
             />
