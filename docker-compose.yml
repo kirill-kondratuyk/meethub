@@ -165,12 +165,52 @@ services:
     networks:
       - meethub-network
 
-  # notification-service:
-  #   build:
-  #     context: ./notification-service
-  #   container_name: meethub-notification-service
-  #   networks:
-  #     - meethub-network
+  postgres-notification:
+    image: postgres:15-alpine
+    container_name: meethub-postgres-notification
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres-notification-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d notification_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - meethub-network
+
+  notification-service:
+    build:
+      context: ./notification-service
+    container_name: meethub-notification-service
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-notification:5432/notification_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASSWORD: guest
+      VAPID_PUBLIC_KEY: BCSXigN-jTJvd84MUUCRsoSOZS0DL9lT5goOuO6mDlCWyg13cW0Gp6jep3QiBzP5l3EkDfUKYQec-yYbIqXA3Sw
+      VAPID_PRIVATE_KEY: RRsFHS70xkdg41Ht63n6-o0uRXK1S5KCKvy8ARw_9WM
+      VAPID_SUBJECT: mailto:admin@meethub.local
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+    depends_on:
+      postgres-notification:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    networks:
+      - meethub-network
 
   # frontend:
   #   build:
@@ -188,4 +228,5 @@ volumes:
   postgres-auth-data:
   postgres-room-data:
   postgres-booking-data:
+  postgres-notification-data:
   rabbitmq-data:

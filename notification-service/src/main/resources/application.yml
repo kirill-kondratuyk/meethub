@@ -1,0 +1,35 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: jdbc:postgresql://postgres-notification:5432/notification_db
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka
+
+vapid:
+  public-key: ${VAPID_PUBLIC_KEY:BCSXigN-jTJvd84MUUCRsoSOZS0DL9lT5goOuO6mDlCWyg13cW0Gp6jep3QiBzP5l3EkDfUKYQec-yYbIqXA3Sw}
+  private-key: ${VAPID_PRIVATE_KEY:RRsFHS70xkdg41Ht63n6-o0uRXK1S5KCKvy8ARw_9WM}
+  subject: ${VAPID_SUBJECT:mailto:admin@meethub.local}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
