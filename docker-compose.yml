@@ -10,19 +10,57 @@ services:
     networks:
       - meethub-network
 
-  # api-gateway:
-  #   build:
-  #     context: ./api-gateway
-  #   container_name: meethub-api-gateway
-  #   networks:
-  #     - meethub-network
+  api-gateway:
+    build:
+      context: ./api-gateway
+    container_name: meethub-api-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+    depends_on:
+      - eureka-server
+    networks:
+      - meethub-network
 
-  # auth-service:
-  #   build:
-  #     context: ./auth-service
-  #   container_name: meethub-auth-service
-  #   networks:
-  #     - meethub-network
+  postgres-auth:
+    image: postgres:15-alpine
+    container_name: meethub-postgres-auth
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-auth-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d auth_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - meethub-network
+
+  auth-service:
+    build:
+      context: ./auth-service
+    container_name: meethub-auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-auth:5432/auth_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      JWT_SECRET: meethub_super_secret_jwt_key_for_university_project_2024
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    networks:
+      - meethub-network
 
   # room-service:
   #   build:
@@ -56,3 +94,6 @@ networks:
   meethub-network:
     name: meethub-network
     driver: bridge
+
+volumes:
+  postgres-auth-data:

@@ -7,7 +7,7 @@ Microservice platform for meeting room booking and scheduling.
 | Service | Description | Port |
 | --- | --- | --- |
 | eureka-server | Service discovery | 8761 |
-| api-gateway | Single entry point for client requests | 8080 |
+| api-gateway | Single entry point for client requests | 8000 |
 | auth-service | Authentication and authorization | 8081 |
 | room-service | Meeting room management | 8082 |
 | booking-service | Room booking management | 8083 |
