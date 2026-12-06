@@ -22,7 +22,7 @@ eureka:
       defaultZone: http://eureka-server:8761/eureka
 
 jwt:
-  secret: ${JWT_SECRET:meethub_super_secret_jwt_key_for_university_project_2024}
+  secret: ${JWT_SECRET:bWVldGh1Yl9zdXBlcl9zZWNyZXRfand0X2tleV9mb3JfdW5pdmVyc2l0eV9wcm9qZWN0XzIwMjQ=}
   expiration: 86400000
 
 management:

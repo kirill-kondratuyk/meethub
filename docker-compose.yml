@@ -52,7 +52,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-auth:5432/auth_db
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
-      JWT_SECRET: meethub_super_secret_jwt_key_for_university_project_2024
+      JWT_SECRET: bWVldGh1Yl9zdXBlcl9zZWNyZXRfand0X2tleV9mb3JfdW5pdmVyc2l0eV9wcm9qZWN0XzIwMjQ=
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
     depends_on:
       postgres-auth:
