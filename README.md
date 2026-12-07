@@ -6,38 +6,53 @@ MeetHub - учебный микросервисный проект для бро
 
 ## Архитектура
 
-```
-                        +------------------------------+
-                        |    Frontend (React, :3000)   |
-                        +--------------+---------------+
-                                       |
-                                       v
-                        +------------------------------+
-                        |    API Gateway (:8000)       |
-                        +--+-----------+-----------+---+
-                           |           |           |
-             +-------------+           |           +--------------+
-             |                         |                          |
-             v                         v                          v
-   +------------------+      +------------------+      +-------------------+
-   |  Auth Service    |      |  Room Service    |      |  Booking Service  |
-   |  :8081           |      |  :8082           |      |  :8083            |
-   +--------+---------+      +--------+---------+      +---------+---------+
-            |                         |                          |
-            v                         v                          v
-      postgres-auth            postgres-room              postgres-booking
-        :5432                    :5433                       :5434
-                                                                 |
-                                                                 v
-                                                        RabbitMQ (:5672)
-                                                                 |
-                                                                 v
-                                                  Notification Service (:8084)
-                                                                 |
-                                                                 v
-                                                  postgres-notification (:5435)
+```mermaid
+flowchart TB
+    subgraph Client["Клиентский слой"]
+        FE["Frontend<br/>React, TypeScript"]
+    end
 
-   Eureka Server (:8761) - регистрация и обнаружение сервисов
+    subgraph Edge["Маршрутизация и discovery"]
+        direction LR
+        GW["API Gateway<br/>:8000"]
+        EU["Eureka Server<br/>:8761"]
+    end
+
+    subgraph Services["Микросервисы"]
+        direction LR
+        AUTH["Auth Service<br/>:8081"]
+        ROOM["Room Service<br/>:8082"]
+        BOOK["Booking Service<br/>:8083"]
+        NOTIF["Notification Service<br/>:8084"]
+    end
+
+    subgraph Data["Хранилища и брокер"]
+        direction LR
+        DBA[("auth_db")]
+        DBR[("room_db")]
+        DBB[("booking_db")]
+        DBN[("notification_db")]
+        MQ["RabbitMQ<br/>:5672"]
+    end
+
+    FE --> GW
+    GW --> AUTH
+    GW --> ROOM
+    GW --> BOOK
+    GW --> NOTIF
+    AUTH --> DBA
+    ROOM --> DBR
+    BOOK --> DBB
+    NOTIF --> DBN
+    BOOK -->|"booking.created / booking.cancelled"| MQ
+    MQ -->|"события"| NOTIF
+    GW -.->|"discovery"| EU
+    EU -.->|"регистрация сервисов"| Services
+
+    style Client fill:transparent,stroke:#94a3b8
+    style Edge fill:transparent,stroke:#94a3b8
+    style Services fill:transparent,stroke:#94a3b8
+    style Data fill:transparent,stroke:#94a3b8
 ```
 
 | Сервис | Порт | Назначение |
@@ -442,6 +457,15 @@ erDiagram
         datetime createdAt
     }
 
+    PUSH_SUBSCRIPTION {
+        bigint id PK
+        bigint userId FK
+        string endpoint
+        string p256dh
+        string auth
+        datetime createdAt
+    }
+
     BOOKING {
         bigint id PK
         string title
@@ -451,15 +475,6 @@ erDiagram
         bigint userId FK
         bigint roomId FK
         string notes
-        datetime createdAt
-    }
-
-    PUSH_SUBSCRIPTION {
-        bigint id PK
-        bigint userId FK
-        string endpoint
-        string p256dh
-        string auth
         datetime createdAt
     }
 ```
