@@ -1,6 +1,6 @@
 # MeetHub - Микросервисная система бронирования переговорных комнат
 
-MeetHub - учебный микросервисный проект для бронирования переговорных комнат. Система покрывает полный цикл работы с бронированиями: регистрацию и аутентификацию пользователей, управление комнатами, проверку пересечений по времени, отмену броней, push-уведомления и мониторинг.
+MeetHub - учебный микросервисный проект для бронирования переговорных комнат. Система покрывает полный цикл работы с бронированиями: регистрацию и аутентификацию пользователей, управление комнатами, проверку пересечений по времени, отмену броней и push-уведомления.
 
 Проект построен на Spring Boot и Spring Cloud, взаимодействие между сервисами организовано через API Gateway и Eureka, асинхронные события передаются через RabbitMQ, данные хранятся в отдельных базах PostgreSQL. Клиентская часть выполнена на React и TypeScript.
 
@@ -38,7 +38,6 @@ MeetHub - учебный микросервисный проект для бро
                                                   postgres-notification (:5435)
 
    Eureka Server (:8761) - регистрация и обнаружение сервисов
-   Prometheus (:9090) - сбор метрик, Grafana (:3001) - визуализация
 ```
 
 | Сервис | Порт | Назначение |
@@ -54,9 +53,7 @@ MeetHub - учебный микросервисный проект для бро
 | postgres-room | 5433 | База данных `room_db` |
 | postgres-booking | 5434 | База данных `booking_db` |
 | postgres-notification | 5435 | База данных `notification_db` |
-| rabbitmq | 5672, 15672 | Брокер сообщений и management UI |
-| prometheus | 9090 | Сбор метрик |
-| grafana | 3001 | Дашборды и визуализация |
+| rabbitmq | 5672 | Брокер сообщений, используется для межсервисной коммуникации |
 
 ## Стек технологий
 
@@ -70,7 +67,6 @@ MeetHub - учебный микросервисный проект для бро
 - PostgreSQL 15
 - RabbitMQ (Spring AMQP)
 - Springdoc OpenAPI (Swagger UI)
-- Micrometer, Prometheus
 - Lombok
 
 **Frontend**
@@ -85,12 +81,11 @@ MeetHub - учебный микросервисный проект для бро
 
 - Docker, Docker Compose
 - Nginx
-- Prometheus, Grafana
 - RabbitMQ
 
 ## Быстрый старт
 
-Требования: Docker Desktop с Docker Compose v2, свободные порты 3000, 3001, 5432-5435, 5672, 8000, 8081-8084, 8761, 9090, 15672.
+Требования: Docker Desktop с Docker Compose v2, свободные порты 3000, 5432-5435, 5672, 8000, 8081-8084, 8761.
 
 1. Скопируйте .env.example в .env. При необходимости измените значения переменных.
 
@@ -122,16 +117,6 @@ MeetHub - учебный микросервисный проект для бро
 
 Значения из `.env` подставляются в docker-compose. Если файл `.env` отсутствует, используются значения по умолчанию, заданные через `${VAR:-default}`.
 
-### Получение роли администратора
-
-Регистрация создает пользователя с ролью USER. Для доступа к админ-панели назначьте роль ADMIN:
-
-```bash
-docker exec -it meethub-postgres-auth psql -U postgres -d auth_db -c "UPDATE users SET role='ADMIN' WHERE email='user@example.com';"
-```
-
-После повторного входа пользователь получит токен с ролью ADMIN.
-
 ### Тестовые данные
 
 При первом запуске на чистых volumes сервисы создают демонстрационные данные TechCorp.
@@ -151,15 +136,15 @@ docker compose down -v
 docker compose up -d --build
 ```
 
-### Генерация VAPID ключей
+### Получение роли администратора
 
-Для генерации VAPID ключей используйте команду:
+Регистрация создает пользователя с ролью USER. Для доступа к админ-панели назначьте роль ADMIN:
 
 ```bash
-npx web-push generate-vapid-keys
+docker exec -it meethub-postgres-auth psql -U postgres -d auth_db -c "UPDATE users SET role='ADMIN' WHERE email='user@example.com';"
 ```
 
-Публичный и приватный ключи укажите в `.env` как `VAPID_PUBLIC_KEY` и `VAPID_PRIVATE_KEY`. Значения по умолчанию предназначены для локальной разработки.
+После повторного входа пользователь получит токен с ролью ADMIN.
 
 ## Доступные сервисы
 
@@ -169,9 +154,6 @@ npx web-push generate-vapid-keys
 | API Gateway | http://localhost:8000 |
 | Eureka Server | http://localhost:8761 |
 | Swagger UI (через Gateway) | http://localhost:8000/swagger-ui.html |
-| RabbitMQ Management | http://localhost:15672 (guest/guest) |
-| Prometheus | http://localhost:9090 |
-| Grafana | http://localhost:3001 (admin/admin) |
 
 Swagger UI через Gateway открывает документацию auth-service. Документация остальных сервисов доступна напрямую:
 
@@ -182,7 +164,7 @@ Swagger UI через Gateway открывает документацию auth-s
 | booking-service | http://localhost:8083/swagger-ui.html |
 | notification-service | http://localhost:8084/swagger-ui.html |
 
-## API и бизнес-логика
+## API
 
 ### Аутентификация
 
@@ -203,10 +185,10 @@ JWT содержит subject (email), claim `role` и claim `userId`. Токен
 | GET | /api/rooms/{id} | Публичный | Активная комната по ID |
 | GET | /api/rooms/admin/all | ADMIN | Все комнаты, включая неактивные |
 | POST | /api/rooms | ADMIN | Создание комнаты |
-| PUT | /api/rooms/{id} | ADMIN | Обновление комнаты |
+| PUT | /api/rooms/{id} | ADMIN | Обновление комнаты, включая isActive |
 | DELETE | /api/rooms/{id} | ADMIN | Мягкое удаление (isActive = false) |
 
-Оборудование комнаты хранится в PostgreSQL в колонке типа `jsonb`.
+Оборудование комнаты хранится в PostgreSQL в колонке типа `jsonb`. Статус активности можно менять через `PUT` с частичным телом `{ "isActive": true }`.
 
 ### Бронирования
 
@@ -215,19 +197,12 @@ JWT содержит subject (email), claim `role` и claim `userId`. Токен
 | POST | /api/bookings | Аутентифицированный | Создание бронирования |
 | GET | /api/bookings/my | Аутентифицированный | Брони текущего пользователя |
 | GET | /api/bookings/room/{roomId}?date=YYYY-MM-DD | Аутентифицированный | Брони комнаты на дату |
-| GET | /api/bookings/current-busy | Аутентифицированный | ID комнат, занятых в текущий момент |
+| GET | /api/bookings/current-busy | Публичный | ID комнат, занятых в текущий момент |
+| GET | /api/bookings/today-busy-room-ids | Публичный | ID комнат с подтвержденными бронями на сегодня |
+| GET | /api/bookings/{id}/export-ics | Аутентифицированный | Экспорт брони в формате iCalendar |
 | DELETE | /api/bookings/{id}/cancel | Владелец | Отмена своей брони |
 | GET | /api/bookings/admin/all | ADMIN | Все бронирования системы |
 | DELETE | /api/bookings/admin/{id}/cancel | ADMIN | Отмена любой брони |
-
-Правила бронирования:
-
-- Бронь должна находиться в пределах рабочего дня 09:00 - 18:00.
-- Время начала должно быть раньше времени окончания.
-- Минимальная длительность брони - 30 минут.
-- Пересечения по времени для одной комнаты запрещены. Проверка выполняется запросом `startTime < endTimeRequested AND endTime > startTimeRequested` среди броней со статусом, отличным от CANCELLED. Смежные интервалы (окончание одной брони равно началу другой) пересечением не считаются.
-- По умолчанию бронь создается со статусом CONFIRMED. Отмена переводит ее в CANCELLED.
-- При создании и отмене публикуются события `booking.created` и `booking.cancelled` в exchange `booking.exchange`.
 
 ### Уведомления
 
@@ -239,29 +214,276 @@ JWT содержит subject (email), claim `role` и claim `userId`. Токен
 
 Notification Service слушает очередь `booking.events` и отправляет web push уведомления подписанным устройствам.
 
-### Роли
+## Бизнес-логика системы
+
+### Роли и права доступа
 
 | Роль | Возможности |
 | --- | --- |
-| USER | Просмотр комнат, создание броней, просмотр и отмена своих броней, управление push-подписками |
-| ADMIN | Все возможности USER, управление комнатами, просмотр всех комнат и броней, отмена любой брони, админ-панель |
+| USER | Просмотр активных комнат и их занятости, создание собственных бронирований, просмотр своих броней, отмена своих броней, экспорт броней в календарь и управление push-подписками |
+| ADMIN | Все права USER, создание, редактирование, открытие и закрытие комнат, просмотр всех бронирований системы, отмена любой брони, просмотр статистики |
 
-## Мониторинг
+Аутентификация выполняется через JWT. Токен передается в заголовке `Authorization: Bearer <token>` и содержит email пользователя, роль и идентификатор пользователя. API Gateway проверяет токен через общий секрет, сервисы применяют ролевые ограничения.
 
-Prometheus и Grafana запускаются в составе docker-compose и используют сеть `meethub-network`.
+### Правила бронирования
 
-- Prometheus доступен по адресу http://localhost:9090
-- Grafana доступна по адресу http://localhost:3001 (логин: admin, пароль: admin)
-- Prometheus автоматически скрапит метрики со всех сервисов через /actuator/prometheus
-- В Grafana уже настроен datasource Prometheus. Вы можете создавать дашборды для визуализации метрик.
+- Рабочие часы задаются для каждой комнаты индивидуально. По умолчанию 09:00-18:00; конференц-зал Eta работает до 20:00.
+- Минимальная длительность бронирования - 30 минут.
+- Максимальная длительность не ограничена, но бронь должна полностью укладываться в рабочие часы комнаты.
+- Запрещены пересечения с существующими бронями той же комнаты в статусе CONFIRMED. Смежные интервалы разрешены: 10:00-11:00 и 11:00-12:00 не пересекаются.
+- Бронирование возможно только на будущее время.
+- Пользователь может отменить только свою бронь, администратор - любую.
+- Время окончания должно быть позже времени начала.
 
-Пример запроса PromQL:
+### Статусы бронирований
 
-```promql
-rate(http_server_requests_seconds_count[5m])
+| Статус | Значение |
+| --- | --- |
+| CONFIRMED | Активная бронь, занимает слот комнаты. Устанавливается при создании |
+| CANCELLED | Отмененная бронь. Soft delete: запись сохраняется в БД для истории |
+| PENDING | Зарезервирован для будущего сценария подтверждения брони |
+
+### Жизненный цикл бронирования
+
+1. Пользователь выбирает комнату и дату.
+2. Система загружает брони комнаты на дату и показывает таймлайн с занятыми слотами.
+3. Пользователь выбирает свободный слот, открывается форма бронирования.
+4. Выполняется валидация: время в рабочих часах комнаты, длительность не менее 30 минут, отсутствие пересечений, время в будущем.
+5. При успехе создается запись в БД со статусом CONFIRMED и публикуется событие `booking.created` в RabbitMQ.
+6. Notification Service получает событие и отправляет push-уведомление пользователю.
+7. При отмене статус меняется на CANCELLED и публикуется событие `booking.cancelled`.
+
+### Модель данных
+
+| Сущность | Атрибуты |
+| --- | --- |
+| User | id, username, email, password (BCrypt), role (USER/ADMIN), createdAt |
+| Room | id, name, capacity, location, equipment (JSONB), workingHoursStart, workingHoursEnd, isActive, createdAt |
+| Booking | id, title, startTime, endTime, status, userId, roomId, notes, createdAt |
+| PushSubscription | id, userId, endpoint, p256dh, auth, createdAt |
+
+### Межсервисное взаимодействие
+
+- Синхронное взаимодействие: REST-запросы фронтенда проходят через API Gateway к auth-service, room-service и booking-service.
+- Асинхронное взаимодействие: booking-service публикует события `booking.created` и `booking.cancelled` в RabbitMQ, notification-service их потребляет и отправляет push-уведомления.
+- Service Discovery: все сервисы регистрируются в Eureka Server и находят друг друга по именам. API Gateway использует Eureka для маршрутизации `lb://`.
+
+## Диаграммы
+
+### Use Case диаграмма
+
+```mermaid
+graph LR
+    subgraph Actors["Акторы"]
+        U["USER"]
+        A["ADMIN"]
+    end
+
+    subgraph System["MeetHub"]
+        UC1["Просмотр комнат"]
+        UC2["Создание бронирования"]
+        UC3["Отмена своей брони"]
+        UC4["Экспорт в календарь"]
+        UC5["Просмотр своих броней"]
+        UC6["Управление комнатами"]
+        UC7["Просмотр всех броней"]
+        UC8["Отмена любой брони"]
+        UC9["Просмотр статистики"]
+    end
+
+    U --> UC1
+    U --> UC2
+    U --> UC3
+    U --> UC4
+    U --> UC5
+    A -.->|"включает права USER"| U
+    A --> UC1
+    A --> UC2
+    A --> UC6
+    A --> UC7
+    A --> UC8
+    A --> UC9
 ```
 
-Конфигурация находится в `monitoring/prometheus/prometheus.yml` и `monitoring/grafana`. Данные Prometheus и Grafana сохраняются в volumes `prometheus-data` и `grafana-data`.
+### Sequence диаграмма - создание бронирования
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Пользователь
+    participant FE as Frontend
+    participant GW as API Gateway
+    participant BS as Booking Service
+    participant RS as Room Service
+    participant DB as Booking DB
+    participant MQ as RabbitMQ
+    participant NS as Notification Service
+
+    U->>FE: Выбор слота и отправка формы
+    FE->>GW: POST /api/bookings с JWT
+    GW->>BS: Маршрутизация запроса
+    BS->>RS: GET /api/rooms/:id
+    RS-->>BS: Рабочие часы комнаты
+    BS->>BS: Проверка времени и пересечений
+    BS->>DB: INSERT booking (CONFIRMED)
+    DB-->>BS: Идентификатор брони
+    BS->>MQ: publish booking.created
+    BS-->>GW: 201 BookingResponse
+    GW-->>FE: 201 Created
+    FE-->>U: Snackbar об успехе
+    MQ->>NS: booking.created
+    NS->>NS: Поиск подписок и отправка push
+```
+
+### Sequence диаграмма - отмена бронирования
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Пользователь
+    participant FE as Frontend
+    participant GW as API Gateway
+    participant BS as Booking Service
+    participant DB as Booking DB
+    participant MQ as RabbitMQ
+    participant NS as Notification Service
+
+    U->>FE: Нажатие "Отменить"
+    FE->>GW: DELETE /api/bookings/:id/cancel с JWT
+    GW->>BS: Маршрутизация запроса
+    BS->>DB: SELECT booking by id
+    DB-->>BS: Данные брони
+    alt Владелец не совпадает
+        BS-->>GW: 403 Forbidden
+        GW-->>FE: 403 Forbidden
+        FE-->>U: Сообщение об ошибке
+    else Владелец брони
+        BS->>DB: UPDATE status = CANCELLED
+        BS->>MQ: publish booking.cancelled
+        BS-->>GW: 204 No Content
+        GW-->>FE: 204 No Content
+        FE-->>U: Snackbar об отмене
+        MQ->>NS: booking.cancelled
+        NS->>NS: Отправка push-уведомления
+    end
+```
+
+### Component диаграмма - архитектура системы
+
+```mermaid
+graph TB
+    subgraph Client["Клиентский слой"]
+        FE["Frontend React TypeScript"]
+    end
+
+    subgraph Routing["Маршрутизация и discovery"]
+        GW["API Gateway :8000"]
+        EU["Eureka Server :8761"]
+    end
+
+    subgraph Services["Микросервисы"]
+        AUTH["Auth Service :8081"]
+        ROOM["Room Service :8082"]
+        BOOK["Booking Service :8083"]
+        NOTIF["Notification Service :8084"]
+    end
+
+    subgraph Data["Хранилища и брокер"]
+        DBA[("auth_db")]
+        DBR[("room_db")]
+        DBB[("booking_db")]
+        DBN[("notification_db")]
+        MQ["RabbitMQ :5672"]
+    end
+
+    FE --> GW
+    GW --> AUTH
+    GW --> ROOM
+    GW --> BOOK
+    AUTH --> DBA
+    ROOM --> DBR
+    BOOK --> DBB
+    BOOK -->|"booking.created / booking.cancelled"| MQ
+    MQ --> NOTIF
+    NOTIF --> DBN
+    GW -.-> EU
+    AUTH -.-> EU
+    ROOM -.-> EU
+    BOOK -.-> EU
+    NOTIF -.-> EU
+```
+
+### ER-диаграмма - модель данных
+
+```mermaid
+erDiagram
+    USER ||--o{ BOOKING : "создает"
+    ROOM ||--o{ BOOKING : "содержит"
+    USER ||--o{ PUSH_SUBSCRIPTION : "имеет"
+
+    USER {
+        bigint id PK
+        string username
+        string email
+        string password
+        string role
+        datetime createdAt
+    }
+
+    ROOM {
+        bigint id PK
+        string name
+        int capacity
+        string location
+        jsonb equipment
+        time workingHoursStart
+        time workingHoursEnd
+        boolean isActive
+        datetime createdAt
+    }
+
+    BOOKING {
+        bigint id PK
+        string title
+        datetime startTime
+        datetime endTime
+        string status
+        bigint userId FK
+        bigint roomId FK
+        string notes
+        datetime createdAt
+    }
+
+    PUSH_SUBSCRIPTION {
+        bigint id PK
+        bigint userId FK
+        string endpoint
+        string p256dh
+        string auth
+        datetime createdAt
+    }
+```
+
+### State диаграмма - статусы бронирования
+
+```mermaid
+stateDiagram-v2
+    [*] --> CONFIRMED : создание брони
+    PENDING --> CONFIRMED : подтверждение
+
+    CONFIRMED --> CANCELLED : отмена
+    CANCELLED --> [*]
+
+    note right of CONFIRMED
+        Активная бронь
+        Занимает слот комнаты
+    end note
+
+    note right of CANCELLED
+        Soft delete
+        Запись сохраняется в БД
+    end note
+```
 
 ## Переменные окружения
 
@@ -270,11 +492,10 @@ rate(http_server_requests_seconds_count[5m])
 | DB_USERNAME | postgres | Пользователь PostgreSQL для всех баз |
 | DB_PASSWORD | postgres | Пароль PostgreSQL |
 | JWT_SECRET | Base64-ключ | Секрет подписи JWT, общий для auth-service, room-service и booking-service |
-| VAPID_PUBLIC_KEY | Сгенерированный ключ | Публичный VAPID ключ |
-| VAPID_PRIVATE_KEY | Сгенерированный ключ | Приватный VAPID ключ |
-| VAPID_SUBJECT | mailto:admin@meethub.local | Контакт для VAPID |
 | RABBITMQ_USER | guest | Пользователь RabbitMQ |
 | RABBITMQ_PASSWORD | guest | Пароль RabbitMQ |
+
+Ключи VAPID для push-уведомлений инициализируются автоматически при первом запуске notification-service; отдельная настройка для локального запуска не требуется.
 
 ## Структура проекта
 
@@ -287,7 +508,6 @@ meethub/
 ├── booking-service/        Бронирования и события RabbitMQ
 ├── notification-service/   Push-подписки и уведомления
 ├── frontend/               React, TypeScript, Material UI
-├── monitoring/             Конфигурации Prometheus и Grafana
 ├── docker-compose.yml      Инфраструктура и сервисы
 ├── .env.example            Переменные окружения
 └── README.md
@@ -324,7 +544,7 @@ mvn clean package
 docker compose down
 ```
 
-Для удаления данных баз и мониторинга:
+Для удаления данных баз:
 
 ```bash
 docker compose down -v

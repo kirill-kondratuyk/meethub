@@ -160,6 +160,10 @@ public class BookingService {
             throw new InvalidBookingTimeException("Start time must be before end time");
         }
 
+        if (request.startTime().isBefore(LocalDateTime.now())) {
+            throw new InvalidBookingTimeException("Booking must be in the future");
+        }
+
         LocalTime start = request.startTime().toLocalTime();
         LocalTime end = request.endTime().toLocalTime();
         if (start.isBefore(schedule.start()) || end.isAfter(schedule.end())) {
