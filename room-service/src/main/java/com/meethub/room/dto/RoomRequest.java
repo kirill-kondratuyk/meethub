@@ -24,6 +24,8 @@ public record RoomRequest(
         LocalTime workingHoursStart,
 
         @NotNull
-        LocalTime workingHoursEnd
+        LocalTime workingHoursEnd,
+
+        Boolean isActive
 ) {
 }

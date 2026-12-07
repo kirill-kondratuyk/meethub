@@ -2,12 +2,12 @@ import {
   Alert,
   Box,
   Button,
-  Checkbox,
   Chip,
   IconButton,
   Paper,
   Skeleton,
   Snackbar,
+  Switch,
   Tab,
   Table,
   TableBody,
@@ -49,9 +49,9 @@ const AdminPage = () => {
   const [roomDialogOpen, setRoomDialogOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Room | null>(null);
+  const [closeTarget, setCloseTarget] = useState<Room | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [snackbar, setSnackbar] = useState<SnackbarState | null>(null);
-  const [selectedRoomIds, setSelectedRoomIds] = useState<number[]>([]);
   const [dateFilter, setDateFilter] = useState('');
 
   const loadData = useCallback(async (showLoading: boolean) => {
@@ -93,19 +93,38 @@ const AdminPage = () => {
     return bookings.filter((booking) => booking.startTime.slice(0, 10) === dateFilter);
   }, [bookings, dateFilter]);
 
-  const allRoomsSelected = rooms.length > 0 && selectedRoomIds.length === rooms.length;
-  const someRoomsSelected = selectedRoomIds.length > 0 && !allRoomsSelected;
-
-  const toggleAllRooms = () => {
-    setSelectedRoomIds(allRoomsSelected ? [] : rooms.map((room) => room.id));
+  const changeRoomStatus = async (room: Room, isActive: boolean) => {
+    try {
+      await roomService.updateRoom(room.id, { isActive });
+      setSnackbar({
+        message: isActive ? 'Комната открыта' : 'Комната закрыта',
+        severity: 'success',
+      });
+      await loadData(false);
+    } catch (err) {
+      setSnackbar({
+        message: getErrorMessage(err, 'Не удалось изменить статус комнаты'),
+        severity: 'error',
+      });
+    }
   };
 
-  const toggleRoom = (roomId: number) => {
-    setSelectedRoomIds((previous) => (
-      previous.includes(roomId)
-        ? previous.filter((id) => id !== roomId)
-        : [...previous, roomId]
-    ));
+  const handleStatusToggle = (room: Room, nextValue: boolean) => {
+    if (!nextValue) {
+      setCloseTarget(room);
+      return;
+    }
+    void changeRoomStatus(room, true);
+  };
+
+  const handleCloseRoom = async () => {
+    if (!closeTarget) {
+      return;
+    }
+    await roomService.updateRoom(closeTarget.id, { isActive: false });
+    setCloseTarget(null);
+    setSnackbar({ message: 'Комната закрыта', severity: 'success' });
+    await loadData(false);
   };
 
   const handleRoomSubmit = async (request: RoomRequest) => {
@@ -235,13 +254,6 @@ const AdminPage = () => {
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableCell padding="checkbox">
-                      <Checkbox
-                        checked={allRoomsSelected}
-                        indeterminate={someRoomsSelected}
-                        onChange={toggleAllRooms}
-                      />
-                    </TableCell>
                     <TableCell>Название</TableCell>
                     <TableCell>Локация</TableCell>
                     <TableCell>Вместимость</TableCell>
@@ -265,12 +277,6 @@ const AdminPage = () => {
                         '&:hover': { backgroundColor: 'rgba(229, 231, 235, 0.8)' },
                       }}
                     >
-                      <TableCell padding="checkbox">
-                        <Checkbox
-                          checked={selectedRoomIds.includes(room.id)}
-                          onChange={() => toggleRoom(room.id)}
-                        />
-                      </TableCell>
                       <TableCell>{room.name}</TableCell>
                       <TableCell>{room.location}</TableCell>
                       <TableCell>{room.capacity}</TableCell>
@@ -291,12 +297,17 @@ const AdminPage = () => {
                         {room.workingHoursStart.slice(0, 5)} - {room.workingHoursEnd.slice(0, 5)}
                       </TableCell>
                       <TableCell>
-                        <Chip
-                          size="small"
-                          variant="outlined"
-                          label={room.isActive ? 'Активна' : 'Закрыта'}
-                          color={room.isActive ? 'primary' : 'default'}
-                        />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Switch
+                            checked={room.isActive}
+                            color="primary"
+                            onChange={(event) => handleStatusToggle(room, event.target.checked)}
+                            slotProps={{ input: { 'aria-label': `Статус комнаты ${room.name}` } }}
+                          />
+                          <Typography variant="body2" color="text.secondary">
+                            {room.isActive ? 'Активна' : 'Закрыта'}
+                          </Typography>
+                        </Box>
                       </TableCell>
                       <TableCell align="right">
                         <IconButton
@@ -435,6 +446,15 @@ const AdminPage = () => {
         confirmLabel="Удалить"
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDeleteRoom}
+      />
+
+      <ConfirmDialog
+        open={Boolean(closeTarget)}
+        title="Закрытие комнаты"
+        message={`Вы уверены, что хотите закрыть комнату ${closeTarget?.name ?? ''}? Она станет недоступна для бронирования.`}
+        confirmLabel="Закрыть"
+        onClose={() => setCloseTarget(null)}
+        onConfirm={handleCloseRoom}
       />
 
       <ConfirmDialog

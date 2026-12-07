@@ -53,6 +53,7 @@ export interface RoomRequest {
   equipment: string[];
   workingHoursStart: string;
   workingHoursEnd: string;
+  isActive?: boolean;
 }
 
 export interface BookingRequest {

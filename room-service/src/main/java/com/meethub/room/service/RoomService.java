@@ -47,8 +47,31 @@ public class RoomService {
 
     @Transactional
     public RoomResponse updateRoom(Long id, RoomRequest request) {
-        Room room = findActiveRoom(id);
-        applyRequest(room, request);
+        Room room = roomRepository.findById(id)
+                .orElseThrow(() -> new RoomNotFoundException("Room not found with id: " + id));
+
+        if (request.name() != null) {
+            room.setName(request.name());
+        }
+        if (request.capacity() != null) {
+            room.setCapacity(request.capacity());
+        }
+        if (request.location() != null) {
+            room.setLocation(request.location());
+        }
+        if (request.equipment() != null) {
+            room.setEquipment(new ArrayList<>(request.equipment()));
+        }
+        if (request.workingHoursStart() != null) {
+            room.setWorkingHoursStart(request.workingHoursStart());
+        }
+        if (request.workingHoursEnd() != null) {
+            room.setWorkingHoursEnd(request.workingHoursEnd());
+        }
+        if (request.isActive() != null) {
+            room.setActive(request.isActive());
+        }
+
         return toResponse(roomRepository.save(room));
     }
 

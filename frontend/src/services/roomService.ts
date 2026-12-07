@@ -40,7 +40,7 @@ const createRoom = async (request: RoomRequest): Promise<Room> => {
   return data;
 };
 
-const updateRoom = async (id: number, request: RoomRequest): Promise<Room> => {
+const updateRoom = async (id: number, request: Partial<RoomRequest>): Promise<Room> => {
   const { data } = await api.put<Room>(`/api/rooms/${id}`, request);
   return data;
 };

@@ -72,7 +72,7 @@ public class RoomController {
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<RoomResponse> updateRoom(@PathVariable Long id,
-                                                   @Valid @RequestBody RoomRequest request) {
+                                                   @RequestBody RoomRequest request) {
         return ResponseEntity.ok(roomService.updateRoom(id, request));
     }
 
