@@ -310,11 +310,9 @@ const RoomBookingPage = () => {
                   )}
                 </Box>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                  {activeBooking
-                    ? `Освободится в ${formatTime(activeBooking.endTime)}`
-                    : nextBookings.length > 0
-                      ? `Следующая бронь: ${formatTime(nextBookings[0].startTime)} – ${formatTime(nextBookings[0].endTime)}`
-                      : 'На сегодня броней нет'}
+                  {!activeBooking && (nextBookings.length > 0
+                    ? `Следующая бронь: ${formatTime(nextBookings[0].startTime)} – ${formatTime(nextBookings[0].endTime)}`
+                    : 'На сегодня броней нет')}
                 </Typography>
               </Box>
 
